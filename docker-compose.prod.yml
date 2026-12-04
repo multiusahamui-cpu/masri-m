@@ -104,9 +104,10 @@ services:
 
   # Penyimpanan file (foto produk, KTP/KYC, bukti) — tidak dibuka ke internet; diakses lewat API.
   minio:
-    # MinIO komunitas tidak lagi merilis image baru sejak akhir 2025; versi dikunci ke rilis stabil.
+    # Image minio/minio & minio/mc sudah tidak bisa di-pull; dibangun sendiri dari binary Chainguard (deploy/Dockerfile.minio).
     # Driver S3 aplikasi juga cocok dengan Cloudflare R2 / Wasabi / AWS S3 bila kelak ingin pindah (cukup ubah env).
-    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    build: { context: ., dockerfile: deploy/Dockerfile.minio }
+    image: masrim-minio:latest
     restart: unless-stopped
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
@@ -121,7 +122,8 @@ services:
 
   # Sekali jalan: buat bucket + akun MinIO terbatas untuk API (prinsip hak akses minimum)
   minio-init:
-    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    image: masrim-minio:latest   # dibangun oleh layanan minio (berisi mc + sh)
+    pull_policy: never
     restart: "no"
     <<: *secure
     environment:

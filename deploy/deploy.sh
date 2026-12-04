@@ -22,7 +22,7 @@ VERSION=$(git describe --tags --always)
 sed -i "s/^APP_VERSION=.*/APP_VERSION=$VERSION/" .env
 
 echo "==> Build & jalankan versi $VERSION"
-$COMPOSE build api web backup
+$COMPOSE build api web backup minio
 $COMPOSE up -d --remove-orphans
 
 echo "==> Cek kesehatan"

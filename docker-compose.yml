@@ -44,7 +44,9 @@ services:
   # Tidak ikut "docker compose up -d"; nyalakan dengan: docker compose --profile s3 up -d
   # Port 19000/19001 dipakai karena 9000-9001 sering direservasi Windows (Hyper-V / WinNAT).
   minio:
-    image: minio/minio:latest
+    # minio/minio tidak bisa di-pull lagi — pakai image yang sama dengan produksi (deploy/Dockerfile.minio)
+    build: { context: ., dockerfile: deploy/Dockerfile.minio }
+    image: masrim-minio:latest
     container_name: masrim-minio
     profiles: ["s3"]
     restart: unless-stopped
