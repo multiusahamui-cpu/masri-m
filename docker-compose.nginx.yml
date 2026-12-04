@@ -1,0 +1,18 @@
+# Tambahan untuk VPS yang SUDAH punya Nginx di port 80/443 (dipakai aplikasi lain).
+# Caddy Masri-M tidak lagi memegang 80/443; ia hanya mendengarkan di 127.0.0.1:8088 (tidak bisa diakses dari luar),
+# lalu Nginx yang sudah ada meneruskan domain Masri-M ke sana dan mengurus HTTPS (certbot).
+#
+# Aktifkan dengan menambahkan baris ini di .env (lalu pakai `docker compose ...` TANPA -f):
+#   COMPOSE_FILE=docker-compose.prod.yml:docker-compose.nginx.yml
+# Contoh blok Nginx: deploy/nginx-masrim.conf.example. Panduan: docs/DEPLOY.md bagian 11.
+services:
+  caddy:
+    ports: !override ["127.0.0.1:${MASRIM_HTTP_PORT:-8088}:80"]
+    volumes:
+      - ./deploy/Caddyfile.behind-nginx:/etc/caddy/Caddyfile:ro
+
+  api:
+    environment:
+      # Rantai proxy: Nginx (host) -> Caddy -> API. Dua lompatan dipercaya agar IP asli nasabah terbaca
+      # (untuk pembatasan laju login/OTP). Nginx WAJIB menimpa X-Forwarded-For dengan $remote_addr.
+      TRUST_PROXY: "2"

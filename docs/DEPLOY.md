@@ -235,3 +235,64 @@ Setelah update ke versi ini, migrasi `0014_hardening` berjalan otomatis saat API
 bila data lama melanggar constraint baru (mis. stok minus) — perbaiki datanya dulu (lihat log API), lalu start ulang.
 Ringkasan lengkap: [HARDENING.md](HARDENING.md).
 
+
+## 11. VPS bersama (sudah ada Nginx & aplikasi lain)
+
+Dipakai bila port 80/443 sudah dipegang Nginx milik aplikasi lain. Nginx tetap jadi pintu depan dan mengurus HTTPS;
+Caddy Masri-M hanya mendengarkan di `127.0.0.1:8088`. PostgreSQL, Redis, MinIO Masri-M berada di dalam Docker
+dan **tidak** membuka port ke host, jadi tidak bentrok dengan PostgreSQL/Redis yang sudah terpasang di host.
+
+### 11.1 Persiapan (sekali)
+```bash
+# Swap 4 GB (pengaman bila RAM penuh; lewati bila `free -h` sudah menunjukkan Swap)
+fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+# Docker resmi (berisi plugin `docker compose` v2 — jangan pakai paket docker.io bawaan Ubuntu)
+apt-get update && apt-get install -y ca-certificates curl
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
+apt-get update && apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+docker compose version
+```
+Firewall (ufw) **tidak perlu diubah**: port 80/443 sudah terbuka untuk Nginx, dan port Masri-M hanya di 127.0.0.1.
+
+### 11.2 Kode & konfigurasi
+Ikuti bagian 2 (clone ke `/opt/masrim`, isi `.env` dan `server/.env.production`), lalu tambahkan di `.env`:
+```
+DOMAIN=<domain Masri-M>            # mis. 103-150-20-15.sslip.io atau masrim.digitalcoop.id
+COMPOSE_FILE=docker-compose.prod.yml:docker-compose.nginx.yml
+```
+Dengan `COMPOSE_FILE`, **semua perintah di panduan ini dipakai tanpa `-f docker-compose.prod.yml`**
+(contoh: `docker compose ps`, `docker compose logs -f api`). `deploy/deploy.sh` otomatis mengikutinya.
+
+Pilihan domain sebelum membeli domain sendiri:
+- **sslip.io**: `DOMAIN=103-150-20-15.sslip.io` (IP VPS dengan tanda minus). Tanpa pendaftaran, cocok untuk uji coba.
+- **Subdomain domain yang sudah ada**, mis. `masrim.digitalcoop.id`: buat record A ke IP VPS. Bila memakai Cloudflare,
+  set **DNS only (awan abu-abu)**. Bila diproksikan (awan oranye), IP nasabah yang terbaca adalah IP Cloudflare —
+  Nginx perlu modul `real_ip` dengan daftar IP Cloudflare sebelum memakai blok di bawah.
+
+### 11.3 Jalankan
+```bash
+cd /opt/masrim
+docker compose up -d --build
+docker compose ps                         # semua running/healthy
+curl -s http://127.0.0.1:8088/api/health  # {"ok":true,...}
+```
+
+### 11.4 Sambungkan ke Nginx + HTTPS
+```bash
+cp deploy/nginx-masrim.conf.example /etc/nginx/sites-available/masrim
+sed -i 's/MASRIM_DOMAIN/<domain Masri-M>/' /etc/nginx/sites-available/masrim
+ln -s /etc/nginx/sites-available/masrim /etc/nginx/sites-enabled/masrim
+nginx -t && systemctl reload nginx        # nginx -t gagal? JANGAN reload — situs lain bisa ikut mati
+certbot --nginx -d <domain Masri-M>       # bila certbot belum ada: apt-get install -y certbot python3-certbot-nginx
+```
+Buka `https://<domain Masri-M>`, lalu lanjutkan langkah Super Admin di bagian 3.
+
+### 11.5 Catatan
+- Cadangan Masri-M berjalan 02:00 WIB. Bila cadangan aplikasi lain di jam yang sama, geser salah satunya.
+- Memindahkan Masri-M ke VPS sendiri nanti: hapus baris `COMPOSE_FILE` dan ikuti bagian 1–3 seperti biasa.
+- Mengganti domain: ubah `DOMAIN` di `.env` dan `server_name` di Nginx, jalankan `certbot --nginx -d <domain baru>`,
+  `docker compose up -d`, lalu perbarui URL webhook di Midtrans/Biteship.

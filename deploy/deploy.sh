@@ -6,7 +6,9 @@
 set -Eeuo pipefail
 cd "$(dirname "$0")/.."
 REF=${1:-main}
-COMPOSE="docker compose -f docker-compose.prod.yml"
+# Bila .env berisi COMPOSE_FILE (mis. VPS bersama Nginx: docker-compose.prod.yml:docker-compose.nginx.yml),
+# docker compose membacanya sendiri; bila tidak, pakai file produksi standar.
+if grep -qE '^COMPOSE_FILE=' .env; then COMPOSE="docker compose"; else COMPOSE="docker compose -f docker-compose.prod.yml"; fi
 DOMAIN=$(grep -E '^DOMAIN=' .env | cut -d= -f2-)
 PREV=$(git rev-parse HEAD)
 

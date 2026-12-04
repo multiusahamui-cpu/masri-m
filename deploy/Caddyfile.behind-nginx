@@ -1,0 +1,49 @@
+# Caddy Masri-M di BELAKANG Nginx host (lihat docker-compose.nginx.yml).
+# HTTPS & sertifikat diurus Nginx + certbot; Caddy hanya HTTP di dalam server.
+{
+	auto_https off
+	admin off
+	servers {
+		# Nginx host terhubung lewat gateway Docker (alamat privat) — header X-Forwarded-* darinya dipercaya
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), geolocation=(), microphone=(), payment=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://www.billplz.com https://www.billplz-sandbox.com; upgrade-insecure-requests"
+		-Server
+		-X-Powered-By
+	}
+	encode zstd gzip
+	request_body {
+		max_size 12MB
+	}
+	log {
+		output stdout
+		# Token rahasia di URL webhook Biteship disamarkan di log akses
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "(/api/webhooks/biteship/)[^/?]+" "${1}***"
+			}
+		}
+	}
+
+	handle /api/* {
+		reverse_proxy api:4000 {
+			header_up X-Request-Id {http.request.uuid}
+			health_uri /api/health
+			health_interval 30s
+		}
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
+}

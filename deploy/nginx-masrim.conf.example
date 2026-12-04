@@ -1,0 +1,26 @@
+# Blok Nginx untuk Masri-M di VPS yang sudah memakai Nginx (lihat docs/DEPLOY.md bagian 11).
+# 1. Ganti MASRIM_DOMAIN (mis. 103-150-20-15.sslip.io atau masrim.digitalcoop.id) — 1 tempat.
+# 2. cp ke /etc/nginx/sites-available/masrim, ln -s ke sites-enabled, `nginx -t`, `systemctl reload nginx`
+# 3. HTTPS: certbot --nginx -d MASRIM_DOMAIN   (certbot menambahkan blok 443 + redirect otomatis)
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name MASRIM_DOMAIN;
+
+    # Upload foto KYC / bukti & impor mutasi bank
+    client_max_body_size 12m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8088;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # Ditimpa (bukan ditambah) agar IP palsu kiriman klien tidak ikut — API membaca IP asli dari sini
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+    }
+}
