@@ -291,7 +291,21 @@ certbot --nginx -d <domain Masri-M>       # bila certbot belum ada: apt-get inst
 ```
 Buka `https://<domain Masri-M>`, lalu lanjutkan langkah Super Admin di bagian 3.
 
-### 11.5 Catatan
+### 11.5 Staging tanpa kunci penyedia
+Bila kunci Fonnte/Midtrans/Biteship belum ada, API hanya mau jalan dengan penyedia tiruan. Di `server/.env.production`:
+```
+ALLOW_INSECURE_PRODUCTION=true   # kesalahan konfigurasi jadi peringatan
+PAYMENT_PROVIDER=mock            # nomor VA tiruan
+SHIPPING_PROVIDER=mock
+WHATSAPP_PROVIDER=log            # kode masuk nasabah hanya tercatat di log: docker compose logs api | grep -i kode
+```
+`PAYMENT_PROVIDER=midtrans` dengan `MIDTRANS_SERVER_KEY` kosong membuat API crash terus-menerus, jadi jangan diisi
+setengah. Go-live: isi kunci, kembalikan ke `midtrans` / `biteship` / `fonnte`, **hapus** `ALLOW_INSECURE_PRODUCTION`,
+lalu `docker compose up -d api` dan cek checklist di atas.
+
+### 11.6 Catatan
+- Image MinIO dibangun sendiri (`deploy/Dockerfile.minio`, binary dari Chainguard dikunci per digest) karena
+  `minio/minio` dan `minio/mc` tidak bisa di-pull lagi. `deploy/deploy.sh` ikut mem-build-nya.
 - Cadangan Masri-M berjalan 02:00 WIB. Bila cadangan aplikasi lain di jam yang sama, geser salah satunya.
 - Memindahkan Masri-M ke VPS sendiri nanti: hapus baris `COMPOSE_FILE` dan ikuti bagian 1–3 seperti biasa.
 - Mengganti domain: ubah `DOMAIN` di `.env` dan `server_name` di Nginx, jalankan `certbot --nginx -d <domain baru>`,
