@@ -17,10 +17,13 @@ case "${1:-}" in
     pg_restore --clean --if-exists --no-owner -d "$PGDATABASE" "$f"
     echo "Database dipulihkan." ;;
   files)
-    confirm "File di bucket ${S3_BUCKET:-masrim} akan disamakan dengan salinan $DIR/files."
-    RCLONE_CONFIG_MINIO_TYPE=s3 RCLONE_CONFIG_MINIO_PROVIDER=Minio RCLONE_CONFIG_MINIO_ENDPOINT=${MINIO_ENDPOINT:-http://minio:9000} \
-    RCLONE_CONFIG_MINIO_ACCESS_KEY_ID="$MINIO_ROOT_USER" RCLONE_CONFIG_MINIO_SECRET_ACCESS_KEY="$MINIO_ROOT_PASSWORD" \
-      rclone copy "$DIR/files/" "minio:${S3_BUCKET:-masrim}"
+    confirm "File di bucket ${S3_BUCKET:-masrim}/${S3_PREFIX:-} akan dilengkapi dari salinan $DIR/files."
+    RCLONE_CONFIG_FILES_TYPE=s3 RCLONE_CONFIG_FILES_PROVIDER=${FILES_S3_PROVIDER:-Minio} \
+    RCLONE_CONFIG_FILES_ENDPOINT=${FILES_S3_ENDPOINT:-${MINIO_ENDPOINT:-http://minio:9000}} \
+    RCLONE_CONFIG_FILES_ACCESS_KEY_ID="${FILES_S3_ACCESS_KEY:-$MINIO_ROOT_USER}" \
+    RCLONE_CONFIG_FILES_SECRET_ACCESS_KEY="${FILES_S3_SECRET_KEY:-$MINIO_ROOT_PASSWORD}" \
+    RCLONE_CONFIG_FILES_NO_CHECK_BUCKET=true \
+      rclone copy "$DIR/files/" "files:${S3_BUCKET:-masrim}/${S3_PREFIX:-}"
     echo "File dipulihkan." ;;
   *) echo "pemakaian: restore.sh db <file.dump> | restore.sh files"; exit 2 ;;
 esac

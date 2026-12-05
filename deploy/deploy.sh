@@ -22,7 +22,7 @@ VERSION=$(git describe --tags --always)
 sed -i "s/^APP_VERSION=.*/APP_VERSION=$VERSION/" .env
 
 echo "==> Build & jalankan versi $VERSION"
-$COMPOSE build api web backup minio
+$COMPOSE build   # semua layanan aktif yang di-build sendiri (api, web, backup, minio bila dipakai)
 $COMPOSE up -d --remove-orphans
 
 echo "==> Cek kesehatan"

@@ -3,7 +3,7 @@
 #   backup.sh loop   — jalan terus: cadangan harian jam BACKUP_HOUR (default 02) WIB, uji restore tiap Minggu
 #   backup.sh now    — cadangan sekali sekarang
 #   backup.sh verify — uji restore cadangan terbaru ke database sementara
-# Variabel: PGHOST PGUSER PGPASSWORD PGDATABASE, MINIO_ROOT_USER MINIO_ROOT_PASSWORD S3_BUCKET,
+# Variabel: PGHOST PGUSER PGPASSWORD PGDATABASE, MINIO_ROOT_USER MINIO_ROOT_PASSWORD (atau FILES_S3_* untuk R2) S3_BUCKET S3_PREFIX,
 #   BACKUP_KEEP_DAYS (14), BACKUP_KEEP_MONTHS (12), RCLONE_REMOTE (mis. "r2:masrim-backup", opsional)
 #   BACKUP_AGE_RECIPIENT (opsional, kunci publik age "age1..."): salinan database off-site dienkripsi;
 #   kunci privat disimpan DI LUAR server (lihat docs/DEPLOY.md)
@@ -30,11 +30,14 @@ backup_now() {
   (cd "$DIR/db" && sha256sum "$(basename "$f")" > "$(basename "$f").sha256")
   log "database selesai: $(basename "$f") $(du -h "$f" | cut -f1)"
 
-  if [ -n "${MINIO_ROOT_USER:-}" ]; then
-    RCLONE_CONFIG_MINIO_TYPE=s3 RCLONE_CONFIG_MINIO_PROVIDER=Minio RCLONE_CONFIG_MINIO_ENDPOINT=${MINIO_ENDPOINT:-http://minio:9000} \
-    RCLONE_CONFIG_MINIO_ACCESS_KEY_ID="$MINIO_ROOT_USER" RCLONE_CONFIG_MINIO_SECRET_ACCESS_KEY="$MINIO_ROOT_PASSWORD" \
-      rclone sync "minio:${S3_BUCKET:-masrim}" "$DIR/files/" --quiet
-    log "file MinIO tersalin: $(du -sh "$DIR/files" | cut -f1)"
+  # Sumber file: R2/S3 (FILES_S3_*, lihat docker-compose.r2.yml) atau MinIO lokal. Hanya folder S3_PREFIX yang disalin.
+  if [ -n "${FILES_S3_ACCESS_KEY:-}" ] || [ -n "${MINIO_ROOT_USER:-}" ]; then
+    RCLONE_CONFIG_FILES_TYPE=s3 RCLONE_CONFIG_FILES_PROVIDER=${FILES_S3_PROVIDER:-Minio} \
+    RCLONE_CONFIG_FILES_ENDPOINT=${FILES_S3_ENDPOINT:-${MINIO_ENDPOINT:-http://minio:9000}} \
+    RCLONE_CONFIG_FILES_ACCESS_KEY_ID="${FILES_S3_ACCESS_KEY:-$MINIO_ROOT_USER}" \
+    RCLONE_CONFIG_FILES_SECRET_ACCESS_KEY="${FILES_S3_SECRET_KEY:-$MINIO_ROOT_PASSWORD}" \
+      rclone sync "files:${S3_BUCKET:-masrim}/${S3_PREFIX:-}" "$DIR/files/" --quiet
+    log "file tersalin: $(du -sh "$DIR/files" | cut -f1)"
   fi
 
   # Cadangan bulanan (tanggal 1) disimpan lebih lama

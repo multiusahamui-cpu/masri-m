@@ -310,3 +310,27 @@ lalu `docker compose up -d api` dan cek checklist di atas.
 - Memindahkan Masri-M ke VPS sendiri nanti: hapus baris `COMPOSE_FILE` dan ikuti bagian 1–3 seperti biasa.
 - Mengganti domain: ubah `DOMAIN` di `.env` dan `server_name` di Nginx, jalankan `certbot --nginx -d <domain baru>`,
   `docker compose up -d`, lalu perbarui URL webhook di Midtrans/Biteship.
+
+## 12. File di Cloudflare R2 (tanpa MinIO)
+
+MinIO lokal bisa diganti Cloudflare R2: file tidak lagi memakan disk VPS dan tidak hilang bila VPS rusak.
+Bucket **harus privat** (berisi foto KTP/KYC dan bukti transfer). File tetap disajikan lewat API Masri-M dengan
+cek login, jadi **jangan** pakai bucket publik atau domain CDN R2.
+
+1. Cloudflare → R2 → buat bucket privat (mis. `masrim-private`) → **Manage API tokens** → token *Object Read & Write*
+   khusus bucket itu → catat Access Key ID, Secret Access Key, dan Account ID.
+2. Di `.env`:
+   ```
+   COMPOSE_FILE=docker-compose.prod.yml:docker-compose.nginx.yml:docker-compose.r2.yml   # tanpa :nginx bila VPS sendiri
+   S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+   S3_BUCKET=masrim-private
+   S3_PREFIX=            # isi mis. masrim/ bila bucket dipakai bersama aplikasi lain
+   S3_ACCESS_KEY=...
+   S3_SECRET_KEY=...
+   ```
+3. `docker compose up -d --build`, lalu `docker compose --profile minio rm -sf minio minio-init` (container MinIO lama).
+4. Uji: unggah foto produk di dashboard, lalu `docker compose run --rm backup backup.sh now` — log menampilkan "file tersalin".
+
+Cadangan harian tetap menyalin file dari R2 (hanya folder `S3_PREFIX`) ke `./backups/files`.
+Pindah dari MinIO yang sudah berisi file: salin dulu isinya ke R2 (`docker compose run --rm backup restore.sh files`
+setelah `backup.sh now` dijalankan saat MinIO masih aktif), baru ganti konfigurasi.

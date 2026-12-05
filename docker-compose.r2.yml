@@ -1,0 +1,37 @@
+# Penyimpanan file di Cloudflare R2 (atau S3 lain) — MinIO lokal tidak dijalankan.
+# Aktifkan di .env:  COMPOSE_FILE=docker-compose.prod.yml:docker-compose.r2.yml
+#   (VPS bersama Nginx: docker-compose.prod.yml:docker-compose.nginx.yml:docker-compose.r2.yml)
+# lalu isi S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY (dan S3_PREFIX bila bucket dipakai bersama). Panduan: docs/DEPLOY.md bagian 12.
+# Bucket WAJIB privat: berisi foto KTP/KYC & bukti — file disajikan lewat API (dengan cek login), bukan URL publik/CDN.
+services:
+  api:
+    environment:
+      S3_ENDPOINT: ${S3_ENDPOINT:?isi S3_ENDPOINT di .env (R2: https://<account-id>.r2.cloudflarestorage.com)}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_BUCKET: ${S3_BUCKET:?isi S3_BUCKET di .env}
+      S3_PREFIX: ${S3_PREFIX:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?isi S3_ACCESS_KEY di .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?isi S3_SECRET_KEY di .env}
+      # R2 selalu mengenkripsi data saat disimpan; header SSE-S3 tidak diperlukan
+      S3_SSE: "false"
+    depends_on: !override
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  # Cadangan harian ikut menyalin file dari R2 (hanya folder S3_PREFIX) ke ./backups/files
+  backup:
+    environment:
+      MINIO_ROOT_USER: ""
+      FILES_S3_ENDPOINT: ${S3_ENDPOINT}
+      FILES_S3_PROVIDER: Cloudflare
+      FILES_S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      FILES_S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_PREFIX: ${S3_PREFIX:-}
+    depends_on: !override
+      postgres: { condition: service_healthy }
+
+  minio:
+    profiles: [minio]
+  minio-init:
+    profiles: [minio]

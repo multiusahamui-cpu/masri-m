@@ -5,7 +5,7 @@ import { CreateBucketCommand, GetObjectCommand, HeadBucketCommand, PutObjectComm
 /**
  * Penyimpanan file. STORAGE_DRIVER:
  *   local (default) — folder STORAGE_DIR (default: server/uploads)
- *   s3              — AWS S3 / MinIO / Cloudflare R2 / Wasabi (S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY, S3_REGION)
+ *   s3              — AWS S3 / MinIO / Cloudflare R2 / Wasabi (S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY, S3_REGION, S3_PREFIX)
  */
 export interface Storage { name: string; put(key: string, data: Buffer, contentType: string): Promise<void>; get(key: string): Promise<Buffer> }
 
@@ -40,12 +40,14 @@ class S3Storage implements Storage {
     })().catch((e) => { this.ready = null; throw e; });
     return this.ready;
   }
+  /** S3_PREFIX (mis. "masrim/") — bila bucket dipakai bersama aplikasi lain. Key di database tetap tanpa prefix. */
+  private readonly prefix = (() => { const p = (process.env.S3_PREFIX ?? '').trim().replace(/^\/+/, ''); return p && !p.endsWith('/') ? `${p}/` : p; })();
   async put(key: string, data: Buffer, contentType: string) {
     await this.ensure();
-    await this.c.send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: data, ContentType: contentType, ServerSideEncryption: process.env.S3_SSE === 'false' ? undefined : 'AES256' }));
+    await this.c.send(new PutObjectCommand({ Bucket: this.bucket, Key: this.prefix + key, Body: data, ContentType: contentType, ServerSideEncryption: process.env.S3_SSE === 'false' ? undefined : 'AES256' }));
   }
   async get(key: string) {
-    const r = await this.c.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    const r = await this.c.send(new GetObjectCommand({ Bucket: this.bucket, Key: this.prefix + key }));
     return Buffer.from(await r.Body!.transformToByteArray());
   }
 }
