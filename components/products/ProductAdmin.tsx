@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ProductImages, uploadPending } from './ProductImages';
-import { Package, Plus, Search, Pencil, ChevronLeft, ChevronRight, ImageOff } from 'lucide-react';
+import { Package, Plus, Search, Pencil, ChevronLeft, ChevronRight, ImageOff, Power, PowerOff } from 'lucide-react';
 import { api, qs, ApiError } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
 import { Country, ProductCategory, ProductFull, ProductRow, ProductStatus, StockLocation } from '../../types';
@@ -33,6 +33,14 @@ export const ProductAdmin: React.FC = () => {
   useEffect(() => { setPage(1); }, [search, categoryId, status]);
   useEffect(() => { api.get<{ categories: ProductCategory[] }>('/product-categories').then((r) => setCats(r.categories)).catch(() => undefined); }, []);
   const totalPages = Math.max(1, Math.ceil(total / PAGE));
+  const [toggling, setToggling] = useState<string | null>(null);
+  /** Aktifkan / nonaktifkan langsung dari daftar (aturan server: wajib ada harga tunai Indonesia). */
+  const setProductStatus = async (p: ProductRow, next: ProductStatus) => {
+    if (next === 'inactive' && !window.confirm(`Nonaktifkan "${p.name}"? Produk hilang dari katalog nasabah.`)) return;
+    setToggling(p.id); setError(null);
+    try { await api.patch(`/products/${p.id}`, { status: next }); load(); }
+    catch (e) { setError(`${p.sku}: ${(e as ApiError).message}`); } finally { setToggling(null); }
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -75,8 +83,24 @@ export const ProductAdmin: React.FC = () => {
                     <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{p.categoryName}<span className="block text-[11px] text-slate-400">{p.categoryGroup === 'electronics' ? 'Elektronik' : 'Furniture'}</span></td>
                     <td className="px-4 py-3 text-right text-slate-800 dark:text-slate-200">{formatMoney(p.cashPrice)}</td>
                     <td className="px-4 py-3 text-right"><span className={p.totalAvailable > 0 ? 'text-masri-primary font-semibold' : 'text-slate-400'}>{p.totalAvailable}</span></td>
-                    <td className="px-4 py-3"><span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS[p.status].cls}`}>{STATUS[p.status].label}</span></td>
-                    <td className="px-4 py-3 text-right"><button onClick={() => setEditing(p.id)} className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300" title="Ubah"><Pencil className="w-4 h-4" /></button></td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS[p.status].cls}`}>{STATUS[p.status].label}</span>
+                      {p.status !== 'active' && (!p.cashPrice || !p.images[0]) && (
+                        <span className="block mt-1 text-[11px] text-amber-700 dark:text-amber-400">Belum ada {[!p.cashPrice && 'harga', !p.images[0] && 'foto'].filter(Boolean).join(' & ')}</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      {p.status === 'active' ? (
+                        <button onClick={() => setProductStatus(p, 'inactive')} disabled={toggling === p.id} title="Nonaktifkan (sembunyikan dari katalog)"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-600 disabled:opacity-50">
+                          <PowerOff className="w-3.5 h-3.5" /> Nonaktifkan</button>
+                      ) : (
+                        <button onClick={() => setProductStatus(p, 'active')} disabled={toggling === p.id || !p.cashPrice}
+                          title={p.cashPrice ? 'Aktifkan: tampil di katalog nasabah' : 'Isi harga tunai Indonesia dulu (ikon pensil)'}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-masri-primary text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed">
+                          <Power className="w-3.5 h-3.5" /> Aktifkan</button>
+                      )}
+                      <button onClick={() => setEditing(p.id)} className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300" title="Ubah"><Pencil className="w-4 h-4" /></button></td>
                   </tr>
                 ))}
                 {rows.length === 0 && <tr><td colSpan={6} className="text-center py-10 text-slate-500">Belum ada produk.</td></tr>}
