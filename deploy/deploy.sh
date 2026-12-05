@@ -24,6 +24,8 @@ sed -i "s/^APP_VERSION=.*/APP_VERSION=$VERSION/" .env
 echo "==> Build & jalankan versi $VERSION"
 $COMPOSE build   # semua layanan aktif yang di-build sendiri (api, web, backup, minio bila dipakai)
 $COMPOSE up -d --remove-orphans
+# Caddyfile dipasang sebagai file (admin API mati) -> perubahan header/rute baru berlaku setelah restart
+if ! git diff --quiet "$PREV" HEAD -- deploy/Caddyfile deploy/Caddyfile.behind-nginx; then echo "==> Caddyfile berubah, restart caddy"; $COMPOSE restart caddy; fi
 
 echo "==> Cek kesehatan"
 for i in $(seq 1 30); do
