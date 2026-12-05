@@ -47,7 +47,10 @@ backup_now() {
 
   if [ -n "${RCLONE_REMOTE:-}" ]; then
     local remote_name=${RCLONE_REMOTE%%:*}
-    if ! rclone config show "$remote_name" 2>/dev/null | grep -q "type = crypt"; then
+    # Disimpan ke variabel dulu: dengan pipefail, `rclone | grep -q` bisa gagal acak (SIGPIPE) -> peringatan palsu
+    local remote_cfg
+    remote_cfg=$(rclone config show "$remote_name" 2>/dev/null || true)
+    if ! grep -q "type = crypt" <<< "$remote_cfg"; then
       log "PERINGATAN: remote $remote_name bukan rclone crypt — file KTP/KYC tersalin TANPA enkripsi. Gunakan remote crypt (docs/DEPLOY.md)"
     fi
     if [ -n "${BACKUP_AGE_RECIPIENT:-}" ]; then
@@ -69,7 +72,7 @@ backup_now() {
 
 verify_latest() {
   local f db=masrim_restore_test
-  f=$(ls -1t "$DIR"/db/masrim-*.dump 2>/dev/null | head -1)
+  f=$(ls -1t "$DIR"/db/masrim-*.dump 2>/dev/null | head -1 || true)
   [ -n "$f" ] || { log "GAGAL uji restore: belum ada cadangan"; return 1; }
   (cd "$(dirname "$f")" && sha256sum -c "$(basename "$f").sha256" > /dev/null)
   log "uji restore $(basename "$f") ke $db"
