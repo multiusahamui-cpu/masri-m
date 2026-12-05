@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { and, asc, count, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../db/client.js';
@@ -6,6 +6,7 @@ import { branches, countries, productCategories, productPrices, products, stockL
 import { HttpError, parseBody } from '../lib/http.js';
 import { requireRole } from '../middleware/auth.js';
 import { writeAudit } from '../lib/audit.js';
+import { MEDIA_PATH_RE, PRODUCT_IMAGE_MAX, downloadImage, putProductImage } from '../lib/product-media.js';
 
 /** Master produk & kategori. Dikelola System Admin; dibaca staf terkait stok/penjualan. */
 export const productsRouter = Router();
@@ -105,7 +106,8 @@ const productSchema = z.object({
   categoryId: z.uuid('Pilih kategori'),
   description: z.string().trim().max(5000).default(''),
   specs: z.array(z.string().trim().min(1).max(200)).max(30).default([]),
-  images: z.array(z.url('URL gambar tidak valid')).max(10).default([]),
+  // Foto yang disimpan Masri-M (/api/public/media/product/…) atau URL https lama
+  images: z.array(z.string().trim().refine((v) => MEDIA_PATH_RE.test(v) || /^https:\/\/\S+$/.test(v), 'Gambar tidak valid')).max(10).default([]),
   weightKg: z.number().min(0).max(5000).default(0),
   lengthCm: z.number().int().min(0).max(1000).default(0),
   widthCm: z.number().int().min(0).max(1000).default(0),
@@ -145,6 +147,28 @@ productsRouter.patch('/products/:id', MANAGE, async (req, res) => {
   const [after] = await db.update(products).set({ ...body, updatedAt: new Date() }).where(eq(products.id, id)).returning();
   await writeAudit(req, { action: 'product.update', entityType: 'product', entityId: id, before, after });
   res.json({ product: after });
+});
+
+// ---------------- Foto produk (unggah / ambil dari URL) ----------------
+async function addImage(req: express.Request, id: string, data: Buffer, source: string) {
+  const [p] = await db.select({ images: products.images }).from(products).where(eq(products.id, id)).limit(1);
+  if (!p) throw new HttpError(404, 'Produk tidak ditemukan');
+  if (p.images.length >= 10) throw new HttpError(400, 'Maksimal 10 foto per produk');
+  const url = await putProductImage(id, data);
+  const [after] = await db.update(products).set({ images: [...p.images, url], updatedAt: new Date() }).where(eq(products.id, id)).returning({ images: products.images });
+  await writeAudit(req, { action: 'product.image_add', entityType: 'product', entityId: id, after: { url, source } });
+  return { url, images: after.images };
+}
+
+/** Unggah foto (body biner image/jpeg|png|webp, maks 5 MB). Foto pertama = foto utama. */
+productsRouter.post('/products/:id/images', MANAGE, express.raw({ type: () => true, limit: PRODUCT_IMAGE_MAX }), async (req, res) => {
+  res.status(201).json(await addImage(req, z.uuid().parse(req.params.id), req.body as Buffer, 'upload'));
+});
+
+/** Ambil foto dari URL publik (https) dan simpan sebagai milik Masri-M — tidak menautkan ke situs lain. */
+productsRouter.post('/products/:id/images/from-url', MANAGE, async (req, res) => {
+  const { url } = parseBody(z.object({ url: z.url('URL tidak valid').max(2000) }), req.body);
+  res.status(201).json(await addImage(req, z.uuid().parse(req.params.id), await downloadImage(url), url));
 });
 
 productsRouter.put('/products/:id/prices/:country', MANAGE, async (req, res) => {

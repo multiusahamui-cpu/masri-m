@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { ProductImages, uploadPending } from './ProductImages';
 import { Package, Plus, Search, Pencil, ChevronLeft, ChevronRight, ImageOff } from 'lucide-react';
 import { api, qs, ApiError } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
@@ -108,7 +109,7 @@ const ProductForm: React.FC<{ id: string | null; categories: ProductCategory[]; 
   const [countries, setCountries] = useState<Country[]>([]);
   const [stock, setStock] = useState<StockLocation[]>([]);
   const [specText, setSpecText] = useState('');
-  const [imgText, setImgText] = useState('');
+  const [pendingImgs, setPendingImgs] = useState<File[]>([]);
   const [loading, setLoading] = useState(!!id);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -121,7 +122,6 @@ const ProductForm: React.FC<{ id: string | null; categories: ProductCategory[]; 
         const { id: _i, ...p } = r.product;
         setForm({ ...empty, ...p });
         setSpecText(r.product.specs.join('\n'));
-        setImgText(r.product.images.join('\n'));
         setPrices(Object.fromEntries(r.prices.map((x) => [x.countryCode, String(x.cashPrice)])));
         setStock(r.stock);
       }).catch((e) => setError((e as ApiError).message)).finally(() => setLoading(false));
@@ -133,7 +133,7 @@ const ProductForm: React.FC<{ id: string | null; categories: ProductCategory[]; 
   const submit = async () => {
     setSaving(true); setError(null);
     const specs = specText.split('\n').map((s) => s.trim()).filter(Boolean);
-    const images = imgText.split('\n').map((s) => s.trim()).filter(Boolean);
+    const images = form.images;
     try {
       let pid = id;
       const { sku, ...rest } = form;
@@ -144,6 +144,7 @@ const ProductForm: React.FC<{ id: string | null; categories: ProductCategory[]; 
       } else {
         const r = await api.post<{ product: { id: string } }>('/products', { ...form, specs, images, cashPriceID: prices.ID ? Number(prices.ID) : undefined });
         pid = r.product.id;
+        if (pendingImgs.length) await uploadPending(pid, pendingImgs);
         for (const [c, v] of Object.entries(prices)) if (c !== 'ID' && v && Number(v) > 0) await api.put(`/products/${pid}/prices/${c}`, { cashPrice: Number(v) });
       }
       void sku;
@@ -196,10 +197,9 @@ const ProductForm: React.FC<{ id: string | null; categories: ProductCategory[]; 
             ))}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div><label className={labelCls}>Spesifikasi (satu per baris)</label><textarea className={`${inputCls} h-28`} value={specText} onChange={(e) => setSpecText(e.target.value)} /></div>
-            <div><label className={labelCls}>URL gambar (satu per baris)</label><textarea className={`${inputCls} h-28 font-mono text-xs`} value={imgText} onChange={(e) => setImgText(e.target.value)} placeholder="https://..." /></div>
-          </div>
+          <div><label className={labelCls}>Foto produk</label>
+            <ProductImages productId={id} images={form.images} onChange={(imgs) => set('images', imgs)} pending={pendingImgs} onPending={setPendingImgs} /></div>
+          <div><label className={labelCls}>Spesifikasi (satu per baris)</label><textarea className={`${inputCls} h-28`} value={specText} onChange={(e) => setSpecText(e.target.value)} /></div>
           <div><label className={labelCls}>Deskripsi</label><textarea className={`${inputCls} h-20`} value={form.description} onChange={(e) => set('description', e.target.value)} /></div>
 
           {stock.length > 0 && (

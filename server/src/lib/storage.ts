@@ -24,7 +24,8 @@ class LocalStorage implements Storage {
 class S3Storage implements Storage {
   name = 's3';
   private c: S3Client;
-  constructor(private bucket: string) {
+  constructor(private bucket: string, prefixOverride?: string, private cacheControl?: string) {
+    if (prefixOverride !== undefined) this.prefix = normPrefix(prefixOverride);
     this.c = new S3Client({
       region: process.env.S3_REGION || 'us-east-1', endpoint: process.env.S3_ENDPOINT || undefined, forcePathStyle: !!process.env.S3_ENDPOINT,
       credentials: process.env.S3_ACCESS_KEY ? { accessKeyId: process.env.S3_ACCESS_KEY, secretAccessKey: process.env.S3_SECRET_KEY ?? '' } : undefined,
@@ -41,15 +42,32 @@ class S3Storage implements Storage {
     return this.ready;
   }
   /** S3_PREFIX (mis. "masrim/") — bila bucket dipakai bersama aplikasi lain. Key di database tetap tanpa prefix. */
-  private readonly prefix = (() => { const p = (process.env.S3_PREFIX ?? '').trim().replace(/^\/+/, ''); return p && !p.endsWith('/') ? `${p}/` : p; })();
+  private prefix = normPrefix(process.env.S3_PREFIX ?? '');
   async put(key: string, data: Buffer, contentType: string) {
     await this.ensure();
-    await this.c.send(new PutObjectCommand({ Bucket: this.bucket, Key: this.prefix + key, Body: data, ContentType: contentType, ServerSideEncryption: process.env.S3_SSE === 'false' ? undefined : 'AES256' }));
+    await this.c.send(new PutObjectCommand({ Bucket: this.bucket, Key: this.prefix + key, Body: data, ContentType: contentType, CacheControl: this.cacheControl, ServerSideEncryption: process.env.S3_SSE === 'false' ? undefined : 'AES256' }));
   }
   async get(key: string) {
     const r = await this.c.send(new GetObjectCommand({ Bucket: this.bucket, Key: this.prefix + key }));
     return Buffer.from(await r.Body!.transformToByteArray());
   }
+}
+
+const normPrefix = (raw: string) => { const p = raw.trim().replace(/^\/+/, ''); return p && !p.endsWith('/') ? `${p}/` : p; };
+
+/**
+ * Penyimpanan PUBLIK untuk foto produk (bucket R2 publik di belakang CDN Cloudflare).
+ * PUBLIC_MEDIA_BUCKET + PUBLIC_MEDIA_BASE_URL (+ PUBLIC_MEDIA_PREFIX) diisi -> foto disajikan langsung dari CDN.
+ * Kosong -> null (foto produk memakai penyimpanan utama & disajikan lewat API). File nasabah TIDAK PERNAH ke sini.
+ */
+let pub: { storage: Storage; baseUrl: string; prefix: string } | null | undefined;
+export function getPublicMediaStorage() {
+  if (pub !== undefined) return pub;
+  const bucket = process.env.PUBLIC_MEDIA_BUCKET, baseUrl = (process.env.PUBLIC_MEDIA_BASE_URL ?? '').replace(/\/$/, '');
+  if (!bucket || !baseUrl || !process.env.S3_ENDPOINT) return (pub = null);
+  const prefix = normPrefix(process.env.PUBLIC_MEDIA_PREFIX ?? '');
+  pub = { storage: new S3Storage(bucket, prefix, 'public, max-age=31536000, immutable'), baseUrl, prefix };
+  return pub;
 }
 
 let st: Storage | null = null;

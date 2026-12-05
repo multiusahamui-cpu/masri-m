@@ -105,3 +105,22 @@ export const IMPORT_PARTNERS: ImportPartner[] = [
     website: 'https://store.cosmos.id', schemes: ['preorder', 'affiliate'], verified: false, sourceUrl: 'https://store.cosmos.id/en/pages/history',
     notes: 'Produsen peralatan rumah tangga sejak 1976. Kontak kemitraan belum diverifikasi.' },
 ];
+
+/**
+ * Foto resmi dari situs merek (halaman produk / dukungan resmi), diunduh lalu disimpan di CDN Masri-M.
+ * Belum ada: Sharp LC-40SA5100I (tidak ada di situs Sharp Indonesia) dan AQUA AQR-DTM268CB / AQW-800F
+ * (AQUA tidak punya situs produk resmi) — jangan ambil foto toko lain (hak cipta penjual); minta dari distributor.
+ * Pemakaian foto merek: konfirmasi izin ke principal/distributor saat menjalin kerja sama.
+ */
+export const IMPORT_PRODUCT_IMAGES: { sku: string; image: string; source: string }[] = [
+  { sku: 'SAM-WW70T504DTT', image: 'https://images.samsung.com/is/image/samsung/p6pim/id/ww70t504dtt-se/gallery/id-front-loading-washer-ww10t534daws1-ww70t504dtt-se-395229452', source: 'https://www.samsung.com/id/washers-and-dryers/washing-machines/ww5300t-front-loading-eco-bubble-ai-control-auto-dispense-7kg-white-ww70t504dtt-se/' },
+  { sku: 'SAM-AR13TYEAEW', image: 'https://images.samsung.com/is/image/samsung/id-wind-free-ar9500t-ar13tyeaewknse-frontwhite-207369328?$624_624_PNG$', source: 'https://www.samsung.com/id/support/model/AR13TYEAEWKNSE/' },
+  { sku: 'LG-FB1209S5M', image: 'https://www.lg.com/content/dam/channel/wcms/id/images/top-brand/hs/wm/450x450/Front_load__FB1209S5M_450x450.jpg', source: 'https://www.lg.com/id/laundry/mesin-cuci-front-loading/fb1209s5m/' },
+  { sku: 'LG-FB1208S6W', image: 'https://www.lg.com/content/dam/channel/wcms/id/images/top-brand/hs/wm/450x450/Front_load__FB1208S6W_450x450.jpg', source: 'https://www.lg.com/id/laundry/mesin-cuci-front-loading/fb1208s6w/' },
+  { sku: 'LG-FB1207S6W', image: 'https://www.lg.com/content/dam/channel/wcms/id/images/top-brand/hs/wm/450x450/Front_load__FB1207S6W_450x450.jpg', source: 'https://www.lg.com/id/laundry/mesin-cuci-front-loading/fb1207s6w/' },
+  { sku: 'LG-32LR600BPSB', image: 'https://www.lg.com/content/dam/channel/wcms/id/32lr600/hd-lr60-32-a-basic.jpg', source: 'https://www.lg.com/id/tv-soundbars/fhd-hd-tvs/32lr600bpsb/' },
+  { sku: 'LG-MS2336GIB', image: 'https://www.lg.com/content/dam/channel/wcms/id/images/microwave/ms2336gib_bbkplgn_eain_id_c/TH-450.jpg', source: 'https://www.lg.com/id/peralatan-memasak/ms2336gib/' },
+  { sku: 'PLT-PWM9076G', image: 'https://cdn.polytron.co.id/public-assets/polytroncoid/2026/07/PWM-9076G_result.webp', source: 'https://polytron.co.id/produk/polytron-mesin-cuci-2-tabung-giant-series-hijab-9-kg-pwm-9076g/' },
+  { sku: 'MDA-MT100W80', image: 'https://www.midea.com/content/dam/midea-aem/id/MT100-05-NEW.png', source: 'https://www.midea.com/id/Laundry/washer/twin-tub/midea-8-kg-air-fresh-twin-tub-washer-mt100w80.mt100w80' },
+  { sku: 'CSM-CRJ3306', image: 'https://store.cosmos.id/cdn/shop/files/CRJ_3306_-_a_new.jpg?v=1756733569', source: 'https://store.cosmos.id/en/products/cosmos-rice-cooker-non-stick-crj-3306-1-8l-1' },
+];

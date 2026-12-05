@@ -10,6 +10,7 @@ import { defaultBlock, siteContentFor } from '../lib/site-content.js';
 import { SITE_CONTENT_KEYS, type Lang } from '../config/site-content-defaults.js';
 import { requireRole } from '../middleware/auth.js';
 import { writeAudit } from '../lib/audit.js';
+import { getStorage, sniffType } from '../lib/storage.js';
 
 const COUNTRY = z.enum(['ID', 'MY', 'BN']);
 const LANG = z.enum(['id', 'ms', 'en']);
@@ -49,6 +50,16 @@ publicSiteRouter.get('/public/site', async (req, res) => {
   const { allHolidays: _h, ...service } = info;
   res.set('Cache-Control', 'public, max-age=60');
   res.json({ country, lang, service, branches: branchList, content: await siteContentFor(country, lang) });
+});
+
+/** Foto produk publik (hanya awalan product/; file nasabah tetap privat). Nama file acak -> boleh di-cache lama. */
+publicSiteRouter.get('/public/media/product/:pid/:file', async (req, res) => {
+  const pid = z.uuid().parse(req.params.pid);
+  const file = z.string().regex(/^[0-9a-f-]{36}\.(jpg|png|webp)$/).parse(req.params.file);
+  let data: Buffer;
+  try { data = await getStorage().get(`product/${pid}/${file}`); } catch { throw new HttpError(404, 'Foto tidak ditemukan'); }
+  res.set({ 'Content-Type': sniffType(data) ?? 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+  res.end(data);
 });
 
 // ============================ Marketing: editor konten ============================
