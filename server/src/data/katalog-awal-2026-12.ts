@@ -124,3 +124,30 @@ export const IMPORT_PRODUCT_IMAGES: { sku: string; image: string; source: string
   { sku: 'MDA-MT100W80', image: 'https://www.midea.com/content/dam/midea-aem/id/MT100-05-NEW.png', source: 'https://www.midea.com/id/Laundry/washer/twin-tub/midea-8-kg-air-fresh-twin-tub-washer-mt100w80.mt100w80' },
   { sku: 'CSM-CRJ3306', image: 'https://store.cosmos.id/cdn/shop/files/CRJ_3306_-_a_new.jpg?v=1756733569', source: 'https://store.cosmos.id/en/products/cosmos-rice-cooker-non-stick-crj-3306-1-8l-1' },
 ];
+
+/**
+ * Harga, berat, dimensi & garansi dari situs resmi merek (dicek 5 Des 2026). Hanya yang TERTULIS di sumber resmi;
+ * yang tidak tertulis dibiarkan kosong (dilengkapi dari leaflet / kartu garansi distributor). Harga = harga jual
+ * yang tercantum di situs resmi saat dicek (boleh diubah System Admin). Dimensi dalam cm (P x L x T untuk ongkir).
+ */
+export interface ImportDetail {
+  sku: string; source: string; priceIdr?: number; weightKg?: number; lengthCm?: number; widthCm?: number; heightCm?: number;
+  warrantyMonths?: number; warrantyText?: string;
+}
+export const IMPORT_PRODUCT_DETAILS: ImportDetail[] = [
+  { sku: 'LG-FB1208S6W', source: 'https://www.lg.com/id/laundry/mesin-cuci-front-loading/fb1208s6w/', priceIdr: 4_528_800, weightKg: 60, lengthCm: 60, widthCm: 57, heightCm: 85,
+    warrantyText: 'Garansi motor Inverter Direct Drive 10 tahun' },
+  { sku: 'LG-FB1207S6W', source: 'https://www.lg.com/id/laundry/mesin-cuci-front-loading/fb1207s6w/', priceIdr: 3_940_500, weightKg: 56, lengthCm: 60, widthCm: 44, heightCm: 85,
+    warrantyText: 'Garansi motor Inverter Direct Drive 10 tahun' },
+  { sku: 'LG-FB1209S5M', source: 'https://www.lg.com/id/support/dukungan-produk/cs-FB1209S5M.AMBPEIN/', priceIdr: 6_216_000, warrantyMonths: 12,
+    warrantyText: 'Garansi perbaikan & suku cadang 1 tahun; motor Direct Drive 10 tahun' },
+  { sku: 'LG-MS2336GIB', source: 'https://www.lg.com/id/peralatan-memasak/ms2336gib/', priceIdr: 1_332_000, weightKg: 8.5, lengthCm: 48, widthCm: 37, heightCm: 28 },
+  { sku: 'LG-32LR600BPSB', source: 'https://www.lg.com/id/tv-soundbars/fhd-hd-tvs/32lr600bpsb/', priceIdr: 2_952_600 },
+  { sku: 'SAM-WW70T504DTT', source: 'https://www.samsung.com/id/washers-and-dryers/washing-machines/ww5300t-front-loading-eco-bubble-ai-control-auto-dispense-7kg-white-ww70t504dtt-se/',
+    weightKg: 65, lengthCm: 60, widthCm: 55, heightCm: 85, warrantyText: 'Garansi motor Digital Inverter 10 tahun' },
+  { sku: 'PLT-PWM9076G', source: 'https://polytron.co.id/produk/polytron-mesin-cuci-2-tabung-giant-series-hijab-9-kg-pwm-9076g/', priceIdr: 1_799_000, weightKg: 22, lengthCm: 86, widthCm: 55, heightCm: 95,
+    warrantyMonths: 36, warrantyText: 'Garansi resmi Polytron 3 tahun' },
+  { sku: 'MDA-MT100W80', source: 'https://www.midea.com/id/Laundry/washer/twin-tub/midea-8-kg-air-fresh-twin-tub-washer-mt100w80.mt100w80', lengthCm: 76, widthCm: 45, heightCm: 91,
+    warrantyMonths: 24, warrantyText: 'Garansi servis & suku cadang 2 tahun; motor 5 tahun' },
+  { sku: 'CSM-CRJ3306', source: 'https://store.cosmos.id/en/products/cosmos-rice-cooker-non-stick-crj-3306-1-8l-1', priceIdr: 320_400 },
+];
