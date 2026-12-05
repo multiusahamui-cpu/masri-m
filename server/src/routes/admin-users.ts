@@ -15,7 +15,7 @@ const publicCols = {
   id: users.id, email: users.email, fullName: users.fullName, phone: users.phone,
   roleCode: users.roleCode, countryCode: users.countryCode, branchId: users.branchId, status: users.status,
   mustChangePassword: users.mustChangePassword, failedLoginCount: users.failedLoginCount,
-  lastLoginAt: users.lastLoginAt, createdAt: users.createdAt, updatedAt: users.updatedAt,
+  lastLoginAt: users.lastLoginAt, createdAt: users.createdAt, updatedAt: users.updatedAt, totpEnabledAt: users.totpEnabledAt,
 };
 type PublicUser = { [K in keyof typeof publicCols]: unknown };
 
@@ -201,6 +201,19 @@ adminUsersRouter.post('/users/:id/reset-password', async (req, res) => {
   }).where(eq(users.id, id));
   await writeAudit(req, { action: 'user.reset_password', entityType: 'user', entityId: id });
   res.json({ temporaryPassword: plain });
+});
+
+/** Reset Google Authenticator staf (HP hilang/ganti). Staf wajib aktivasi ulang saat login berikutnya; semua sesinya berakhir. */
+adminUsersRouter.post('/users/:id/reset-totp', async (req, res) => {
+  const id = z.uuid().parse(req.params.id);
+  const target = await getUser(id);
+  if (id === req.user!.id) throw new HttpError(400, 'Tidak bisa me-reset Authenticator akun sendiri. Minta Super Admin lain');
+  await db.update(users).set({
+    totpSecret: null, totpPendingSecret: null, totpEnabledAt: null, totpLastStep: null, totpBackupCodes: null,
+    sessionVersion: sql`${users.sessionVersion} + 1`, updatedAt: new Date(),
+  }).where(eq(users.id, id));
+  await writeAudit(req, { action: 'user.reset_totp', entityType: 'user', entityId: id, after: { email: target.email } });
+  res.json({ ok: true });
 });
 
 function diff(before: PublicUser, after: PublicUser) {

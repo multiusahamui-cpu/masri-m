@@ -185,6 +185,10 @@ export interface AuthUser {
   countryCode: string;
   mustChangePassword: boolean;
   branch: { id: string; code: string; name: string; type: BranchType; countryCode?: string } | null;
+  /** Google Authenticator aktif */
+  totpEnabled?: boolean;
+  /** Peran wajib Authenticator tetapi belum aktivasi */
+  mfaSetupRequired?: boolean;
 }
 
 export type BranchType = 'head_office' | 'branch';
@@ -223,6 +227,7 @@ export interface InternalUser {
   status: UserStatus;
   mustChangePassword: boolean;
   failedLoginCount: number;
+  totpEnabledAt?: string | null;
   lastLoginAt: string | null;
   createdAt: string;
   updatedAt: string;

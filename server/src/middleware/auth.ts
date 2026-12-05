@@ -4,6 +4,13 @@ import { db } from '../db/client.js';
 import { branches, users } from '../db/schema.js';
 import { SESSION_COOKIE, verifySession } from '../lib/security.js';
 import { HttpError } from '../lib/http.js';
+import { isProd } from '../env.js';
+
+/** Peran berisiko yang WAJIB Google Authenticator (keputusan pemilik, 5 Des 2026). Peran lain: opsional. */
+export const STAFF_TOTP_ROLES = ['super-admin', 'admin', 'finance', 'biz-mgr', 'branch-manager', 'cashier'];
+/** Default aktif di production; STAFF_TOTP_REQUIRED=false untuk mematikan (mis. darurat), true untuk dev/tes. */
+export const staffTotpEnforced = () => (process.env.STAFF_TOTP_REQUIRED ?? (isProd ? 'true' : 'false')) === 'true';
+
 
 export interface AuthUser {
   id: string;
@@ -14,6 +21,9 @@ export interface AuthUser {
   mustChangePassword: boolean;
   branch: { id: string; code: string; name: string; type: 'head_office' | 'branch'; countryCode: string } | null;
   sessionVersion?: number;
+  totpEnabled: boolean;
+  /** Peran wajib TOTP tetapi belum aktivasi: hanya boleh mengakses /api/auth/* sampai selesai aktivasi. */
+  mfaSetupRequired: boolean;
 }
 
 /** Ambil user + kantor penempatannya. Mengembalikan null bila tidak ada / tidak aktif. */
@@ -26,6 +36,8 @@ export async function loadAuthUser(userId: string): Promise<AuthUser | null> {
   return {
     id: u.id, email: u.email, fullName: u.fullName, roleCode: u.roleCode,
     countryCode: u.countryCode, mustChangePassword: u.mustChangePassword, sessionVersion: u.sessionVersion,
+    totpEnabled: !!u.totpEnabledAt,
+    mfaSetupRequired: !u.totpEnabledAt && staffTotpEnforced() && STAFF_TOTP_ROLES.includes(u.roleCode),
     branch: b ? { id: b.id, code: b.code, name: b.name, type: b.type, countryCode: b.countryCode } : null,
   };
 }
@@ -49,6 +61,8 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
   if (!user) throw new HttpError(401, 'Akun tidak aktif');
   // Password diganti / direset setelah sesi ini dibuat -> sesi lama tidak berlaku lagi
   if ((user.sessionVersion ?? 0) !== session.sv) throw new HttpError(401, 'Sesi berakhir karena password diubah. Silakan login kembali.');
+  // Peran wajib TOTP yang belum aktivasi: semua API lain ditolak (aktivasi ada di /api/auth/totp/*)
+  if (user.mfaSetupRequired && !req.originalUrl.startsWith('/api/auth/')) throw new HttpError(403, 'Aktifkan Google Authenticator terlebih dahulu (wajib untuk peran Anda)');
   req.user = user;
   next();
 }

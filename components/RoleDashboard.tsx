@@ -5,6 +5,9 @@ import { SuperAdminModule } from './superadmin/SuperAdminModule';
 import { HelpdeskWorkspace } from './helpdesk/HelpdeskWorkspace';
 import { ProblemStatus } from './helpdesk/ProblemStatus';
 import { NotificationBell } from './NotificationBell';
+import { Modal } from './superadmin/ui';
+import { ChangePasswordForm } from './superadmin/ChangePasswordForm';
+import { TotpManager } from './superadmin/TotpSetup';
 import { WarehouseModule, BranchStockModule } from './inventory/InventoryModules';
 import { ProductAdmin } from './products/ProductAdmin';
 import { CategoryAdmin } from './products/CategoryAdmin';
@@ -21,7 +24,7 @@ import { BankRecModule } from './accounting/BankRec';
 import { QuarantineWorkspace, IqalahWorkspace } from './operations/Operations';
 import { MarketingModule } from './marketing/Marketing';
 import { PageHeader } from './superadmin/ui';
-import { Menu, LogOut, Building2 as SupIcon, Bell, UserCircle, Search, Settings, Sun, Moon } from 'lucide-react';
+import { Menu, LogOut, Building2 as SupIcon, Bell, UserCircle, Search, Settings, Sun, Moon, KeyRound } from 'lucide-react';
 
 interface RoleDashboardProps {
   role: RoleType;
@@ -35,6 +38,7 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, authUser, on
   const [activeMenu, setActiveMenu] = useState(ROLE_MENUS[role][0].id);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [focusTicketId, setFocusTicketId] = useState<string | null>(null);
+  const [securityOpen, setSecurityOpen] = useState(false);
   const clearFocus = React.useCallback(() => setFocusTicketId(null), []);
 
   // Menu tempat tiket dibuka saat notifikasi diklik
@@ -194,7 +198,16 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, authUser, on
             ))}
         </nav>
 
-        <div className="p-4 border-t border-slate-800">
+        <div className="p-4 border-t border-slate-800 space-y-1">
+            {authUser && (
+              <button
+                onClick={() => setSecurityOpen(true)}
+                className="w-full flex items-center p-3 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+              >
+                <KeyRound className="w-5 h-5 flex-shrink-0" />
+                {isSidebarOpen && <span className="ml-3 text-sm font-medium">Keamanan Akun</span>}
+              </button>
+            )}
             <button 
                 onClick={onLogout}
                 className="w-full flex items-center p-3 rounded-lg text-slate-400 hover:bg-red-900/20 hover:text-red-400 transition-colors"
@@ -259,6 +272,22 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, authUser, on
             {renderContent()}
         </main>
       </div>
+
+      {securityOpen && authUser && (
+        <Modal title="Keamanan Akun" onClose={() => setSecurityOpen(false)}>
+          <div className="space-y-6">
+            <p className="text-xs text-slate-500">Login sebagai {authUser.email}</p>
+            <section>
+              <h3 className="font-bold text-slate-800 dark:text-white mb-3">Verifikasi 2 Langkah</h3>
+              <TotpManager />
+            </section>
+            <section className="pt-4 border-t border-slate-200 dark:border-slate-700">
+              <h3 className="font-bold text-slate-800 dark:text-white mb-3">Ganti Password</h3>
+              <ChangePasswordForm />
+            </section>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 };

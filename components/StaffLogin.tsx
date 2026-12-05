@@ -4,14 +4,19 @@ import { api, ApiError } from '../lib/api';
 import { AuthUser, RoleType } from '../types';
 import { Modal, ErrorBox, inputCls, labelCls, btnPrimary } from './superadmin/ui';
 import { ChangePasswordForm } from './superadmin/ChangePasswordForm';
+import { TotpSetup } from './superadmin/TotpSetup';
 
 /**
  * Login staf internal (autentikasi nyata ke backend) untuk role tertentu.
  * - Sesi masih berlaku & role cocok -> langsung masuk.
  * - Wajib ganti password -> tampilkan form ganti password.
+ * - Google Authenticator aktif -> minta kode 6 digit (atau kode cadangan).
+ * - Peran wajib Authenticator tetapi belum aktivasi -> aktivasi dulu (QR + kode cadangan).
  */
 export const StaffLogin: React.FC<{ role: RoleType; roleTitle: string; onSuccess: (user: AuthUser) => void; onClose: () => void }> = ({ role, roleTitle, onSuccess, onClose }) => {
-  const [step, setStep] = useState<'checking' | 'login' | 'change-password'>('checking');
+  const [step, setStep] = useState<'checking' | 'login' | 'totp' | 'change-password' | 'totp-setup'>('checking');
+  const [mfaToken, setMfaToken] = useState('');
+  const [code, setCode] = useState('');
   const [user, setUser] = useState<AuthUser | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,7 +32,12 @@ export const StaffLogin: React.FC<{ role: RoleType; roleTitle: string; onSuccess
       return;
     }
     setUser(u);
+    next(u);
+  };
+  /** Urutan wajib: ganti password sementara -> aktivasi Authenticator (bila wajib) -> masuk. */
+  const next = (u: AuthUser) => {
     if (u.mustChangePassword) setStep('change-password');
+    else if (u.mfaSetupRequired) setStep('totp-setup');
     else onSuccess(u);
   };
 
@@ -46,9 +56,10 @@ export const StaffLogin: React.FC<{ role: RoleType; roleTitle: string; onSuccess
     setLoading(true);
     setError(null);
     try {
-      const r = await api.post<{ user: AuthUser }>('/auth/login', { email, password });
+      const r = await api.post<{ user?: AuthUser; mfaRequired?: boolean; mfaToken?: string }>('/auth/login', { email, password });
       setPassword('');
-      proceed(r.user, false);
+      if (r.mfaRequired && r.mfaToken) { setMfaToken(r.mfaToken); setCode(''); setStep('totp'); return; }
+      proceed(r.user!, false);
     } catch (err) {
       setError((err as ApiError).message);
     } finally {
@@ -56,8 +67,26 @@ export const StaffLogin: React.FC<{ role: RoleType; roleTitle: string; onSuccess
     }
   };
 
+  const submitCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const r = await api.post<{ user: AuthUser }>('/auth/login/totp', { mfaToken, code });
+      proceed(r.user, false);
+    } catch (err) {
+      const ae = err as ApiError;
+      setError(ae.message);
+      setCode('');
+      if (ae.status === 401 && /kedaluwarsa|tidak valid/i.test(ae.message)) setStep('login');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const title = step === 'change-password' ? 'Ganti Password Wajib' : step === 'totp-setup' ? 'Aktifkan Google Authenticator' : step === 'totp' ? 'Verifikasi 2 Langkah' : `Login ${roleTitle}`;
   return (
-    <Modal title={step === 'change-password' ? 'Ganti Password Wajib' : `Login ${roleTitle}`} onClose={onClose}>
+    <Modal title={title} onClose={onClose}>
       {step === 'checking' && <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-masri-primary" /></div>}
 
       {step === 'login' && (
@@ -86,8 +115,27 @@ export const StaffLogin: React.FC<{ role: RoleType; roleTitle: string; onSuccess
           <p className="text-sm text-slate-600 dark:text-slate-300">
             Demi keamanan, <strong>{user.email}</strong> wajib mengganti password sementara sebelum melanjutkan.
           </p>
-          <ChangePasswordForm submitLabel="Simpan & Masuk" onDone={() => onSuccess({ ...user, mustChangePassword: false })} />
+          <ChangePasswordForm submitLabel="Simpan & Lanjut" onDone={() => next({ ...user, mustChangePassword: false })} />
         </div>
+      )}
+
+      {step === 'totp' && (
+        <form onSubmit={submitCode} className="space-y-4">
+          <p className="text-sm text-slate-600 dark:text-slate-300">Buka <strong>Google Authenticator</strong> di HP Anda dan masukkan kode 6 digit untuk Masri-M. HP hilang? Pakai salah satu <strong>kode cadangan</strong>.</p>
+          <ErrorBox message={error} />
+          <input autoFocus required autoComplete="one-time-code" maxLength={9} className={`${inputCls} text-center text-xl tracking-[0.3em] font-mono`}
+            value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^0-9A-Z-]/g, ''))} placeholder="123456" />
+          <button type="submit" className={`${btnPrimary} w-full justify-center py-3`} disabled={loading || code.length < 6}>
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null} Verifikasi
+          </button>
+          <button type="button" className="w-full text-xs text-slate-500 underline" onClick={() => { setStep('login'); setError(null); }}>Kembali</button>
+        </form>
+      )}
+
+      {step === 'totp-setup' && user && (
+        <TotpSetup
+          intro={<p className="text-sm text-slate-600 dark:text-slate-300">Peran <strong>{roleTitle}</strong> wajib memakai verifikasi 2 langkah. Aktifkan sekali, lalu setiap login Anda akan diminta kode dari HP.</p>}
+          onDone={(u) => onSuccess(u ?? { ...user, mfaSetupRequired: false, totpEnabled: true })} />
       )}
     </Modal>
   );

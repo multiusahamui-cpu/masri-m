@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Users, UserPlus, Search, Pencil, KeyRound, Copy, CheckCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Users, UserPlus, Search, Pencil, KeyRound, Copy, CheckCircle, ChevronLeft, ChevronRight, Smartphone, ShieldCheck } from 'lucide-react';
 import { api, qs, ApiError } from '../../lib/api';
 import { AuthUser, Branch, Country, InternalUser, RoleInfo, UserStatus } from '../../types';
 import {
@@ -58,6 +58,18 @@ export const SuperAdminUsers: React.FC<{ currentUser: AuthUser }> = ({ currentUs
     try {
       const r = await api.post<{ temporaryPassword: string }>(`/admin/users/${u.id}/reset-password`);
       setTempPassword({ email: u.email, password: r.temporaryPassword });
+      load();
+    } catch (e) {
+      setError((e as ApiError).message);
+    }
+  };
+
+  const resetTotp = async (u: InternalUser) => {
+    if (!window.confirm(`Reset Google Authenticator ${u.fullName}?
+
+Lakukan hanya setelah memastikan identitasnya (mis. HP hilang). Semua sesinya berakhir dan ia wajib aktivasi ulang saat login.`)) return;
+    try {
+      await api.post(`/admin/users/${u.id}/reset-totp`);
       load();
     } catch (e) {
       setError((e as ApiError).message);
@@ -131,6 +143,8 @@ export const SuperAdminUsers: React.FC<{ currentUser: AuthUser }> = ({ currentUs
                       <div className="flex flex-col gap-1 items-start">
                         <StatusBadge status={u.status} />
                         {u.mustChangePassword && <span className="text-[11px] text-amber-600">Belum ganti password</span>}
+                        {u.totpEnabledAt ? <span className="text-[11px] text-green-600 inline-flex items-center gap-1"><ShieldCheck className="w-3 h-3" />Authenticator aktif</span>
+                          : <span className="text-[11px] text-slate-400">Authenticator belum aktif</span>}
                       </div>
                     </td>
                     <td className="px-4 py-3 text-slate-500 text-xs">{formatDateTime(u.lastLoginAt)}</td>
@@ -139,6 +153,9 @@ export const SuperAdminUsers: React.FC<{ currentUser: AuthUser }> = ({ currentUs
                         <button title="Ubah" onClick={() => setEditing(u)} className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300"><Pencil className="w-4 h-4" /></button>
                         {u.id !== currentUser.id && (
                           <button title="Reset password" onClick={() => resetPassword(u)} className="p-2 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/30 text-amber-600"><KeyRound className="w-4 h-4" /></button>
+                        )}
+                        {u.id !== currentUser.id && u.totpEnabledAt && (
+                          <button title="Reset Google Authenticator" onClick={() => resetTotp(u)} className="p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/30 text-red-600"><Smartphone className="w-4 h-4" /></button>
                         )}
                       </div>
                     </td>

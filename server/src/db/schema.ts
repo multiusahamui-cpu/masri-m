@@ -69,6 +69,12 @@ export const users = pgTable('users', {
   lockedUntil: timestamp('locked_until', { withTimezone: true }), // kunci sementara setelah gagal login berulang
   sessionVersion: integer('session_version').notNull().default(0), // naik saat ganti/reset password -> sesi lama tidak berlaku
   lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+  // Google Authenticator (TOTP). Secret terenkripsi (lib/totp.ts). Pending = sedang aktivasi, belum dikonfirmasi kode.
+  totpSecret: text('totp_secret'),
+  totpPendingSecret: text('totp_pending_secret'),
+  totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true }),
+  totpLastStep: integer('totp_last_step'),
+  totpBackupCodes: jsonb('totp_backup_codes').$type<string[]>(),
   createdBy: uuid('created_by'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
