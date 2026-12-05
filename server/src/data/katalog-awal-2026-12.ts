@@ -10,6 +10,7 @@
 export const IMPORT_CATEGORIES: [code: string, name: string, group: 'electronics' | 'furniture'][] = [
   ['TV', 'Televisi', 'electronics'], ['KULKAS', 'Kulkas', 'electronics'], ['MESINCUCI', 'Mesin Cuci', 'electronics'],
   ['AC', 'AC', 'electronics'], ['DAPUR', 'Peralatan Dapur', 'electronics'],
+  ['KIPAS', 'Kipas Angin', 'electronics'], ['RUMAH', 'Peralatan Rumah Tangga', 'electronics'],
 ];
 
 export interface ImportProduct {
@@ -54,6 +55,25 @@ export const IMPORT_PRODUCTS: ImportProduct[] = [
     description: 'Mesin cuci 2 tabung semi-otomatis dengan harga hemat.', specs: ['2 tabung (semi-otomatis)'] },
   { sku: 'CSM-CRJ3306', name: 'Cosmos Rice Cooker Magic Com CRJ-3306 1,8 L', brand: 'Cosmos', category: 'DAPUR', marketRefIdr: 255_439,
     description: 'Rice cooker 1,8 liter 2-in-1: memasak dan menghangatkan nasi otomatis.', specs: ['Kapasitas 1,8 liter', 'Masak & menghangatkan otomatis'] },
+  // ----- Fast-moving harga terjangkau (DATA UJI staging 5 Des 2026; data & foto dari toko online, toko dicatat sbg mitra) -----
+  { sku: 'MYK-MCM508', name: 'Miyako Rice Cooker Magic Warmer Plus MCM-508 1,8 L', brand: 'Miyako', category: 'DAPUR',
+    description: 'Rice cooker 1,8 liter 3-in-1 (memasak, menghangatkan, mengukus) — andalan dapur keluarga dengan harga terjangkau.',
+    specs: ['Kapasitas 1,8 liter', 'Masak, hangatkan 24 jam & kukus', 'Daya 395 W', 'Buatan Indonesia'] },
+  { sku: 'CSM-16XDC', name: 'Cosmos Kipas Angin Berdiri 16 inci 16-XDC', brand: 'Cosmos', category: 'KIPAS',
+    description: 'Kipas berdiri 16 inci kaki silang, 3 kecepatan, pelindung besi yang kokoh; hemat listrik 46 W.',
+    specs: ['Baling-baling 16 inci, 3 bilah', '3 kecepatan', 'Daya 46 W', 'Motor tembaga', 'Pelindung (guard) besi'] },
+  { sku: 'MYK-KAW1689RC', name: 'Miyako Kipas Angin Dinding 16 inci KAW-1689 RC (Remote)', brand: 'Miyako', category: 'KIPAS',
+    description: 'Kipas dinding 16 inci dengan remote control dan timer — hemat tempat untuk kamar, toko, dan musala.',
+    specs: ['Baling-baling 16 inci, 3 bilah', 'Remote control & timer', 'Daya 55 W', 'Thermofuse (pengaman panas)', 'Motor tembaga'] },
+  { sku: 'MYK-WD290PHC', name: 'Miyako Dispenser Hot & Cool WD-290 PHC', brand: 'Miyako', category: 'DAPUR',
+    description: 'Dispenser meja 2 keran air panas & dingin, tangki anti karat — praktis untuk rumah dan kantor kecil.',
+    specs: ['2 keran: panas & dingin', 'Pemanas 350 W, pendingin 85 W', 'Air panas 3,5 L/jam', 'Tangki anti karat', 'Galon di atas'] },
+  { sku: 'PHL-HD1172', name: 'Philips Setrika Kering HD1172', brand: 'Philips', category: 'RUMAH',
+    description: 'Setrika kering Philips 350 W yang ringan dan awet, alas anti lengket — setrika terlaris untuk rumah tangga.',
+    specs: ['Daya 350 W', 'Setrika kering (tanpa uap)', 'Alas anti lengket', 'Tegangan 220–240 V'] },
+  { sku: 'PHL-HR2115', name: 'Philips Blender Plastik 2 Liter HR2115/00', brand: 'Philips', category: 'DAPUR',
+    description: 'Blender 2 liter 350 W dengan 5 kecepatan + pulse, kuat menghaluskan es batu dan bumbu.',
+    specs: ['Gelas plastik 2 liter', 'Daya 350 W', '5 kecepatan + pulse', 'Bisa menghancurkan es batu'] },
 ];
 
 export interface ImportPartner {
@@ -118,10 +138,10 @@ export const IMPORT_PARTNERS: ImportPartner[] = [
     website: 'https://www.tokopedia.com/aquaelektronik', schemes: ['dropship', 'preorder'], verified: false,
     sourceUrl: 'https://www.tokopedia.com/aquaelektronik/aqua-elektronik-aqr-dtm268cbp-me-kulkas-2-door-205l-turbo-cooling-matcha-1735546242928641541',
     notes: 'Toko resmi merek AQUA. Sumber foto & harga kulkas AQR-DTM268CB (Rp3.610.000). Gratis ongkir ke banyak wilayah.' },
-  { code: 'R-RUPARUPA', name: 'ruparupa.com (PT Omni Digitama Internusa, Kawan Lama Group)', partnerType: 'retailer', brands: ['AQUA', 'LG', 'Sharp', 'Polytron'], region: 'Nasional', city: 'Jakarta Barat',
+  { code: 'R-RUPARUPA', name: 'ruparupa.com (PT Omni Digitama Internusa, Kawan Lama Group)', partnerType: 'retailer', brands: ['AQUA', 'LG', 'Sharp', 'Polytron', 'Philips'], region: 'Nasional', city: 'Jakarta Barat',
     website: 'https://www.ruparupa.com', schemes: ['dropship', 'preorder'], verified: false,
     sourceUrl: 'https://www.ruparupa.com/p/aqua-8-kg-mesin-cuci-top-loading-aqw-800f.html',
-    notes: 'Sumber foto & harga AQUA AQW-800F (Rp3.159.000). Jaringan toko fisik Informa/ACE; tanyakan program B2B/korporat.' },
+    notes: 'Sumber foto & harga AQUA AQW-800F (Rp3.159.000), Philips setrika HD1172 (Rp389.000) & blender HR2115/00 (Rp779.000). Jaringan toko fisik Informa/ACE; tanyakan program B2B/korporat.' },
   { code: 'R-MIDEA-OS', name: 'Midea Official Store (Tokopedia)', partnerType: 'retailer', brands: ['Midea'], region: 'Nasional', city: '',
     website: 'https://www.tokopedia.com/mideaofficial', schemes: ['dropship'], verified: false,
     sourceUrl: 'https://www.tokopedia.com/mideaofficial/midea-mesin-cuci-2-tabung-twin-tub-kapasitas-8-kg-model-mt100w80',
@@ -138,10 +158,14 @@ export const IMPORT_PARTNERS: ImportPartner[] = [
     website: 'https://atlantaelectronics.co.id', schemes: ['dropship'], verified: false,
     sourceUrl: 'https://atlantaelectronics.co.id/detail-produk/detail_flashsale/tv-led-lg-32-inch-32lr600',
     notes: 'Sumber berat & dimensi LG 32LR600BPSB (4,54 kg tanpa stand; 728×431×60 mm).' },
-  { code: 'R-ERABLUE', name: 'Erablue Indonesia', partnerType: 'retailer', brands: ['Cosmos', 'Midea', 'Sharp'], region: 'Nasional', city: 'Jakarta',
+  { code: 'R-ERABLUE', name: 'Erablue Indonesia', partnerType: 'retailer', brands: ['Cosmos', 'Midea', 'Sharp', 'Miyako'], region: 'Nasional', city: 'Jakarta',
     phone: '021-30200946', website: 'https://www.erablue.id', schemes: ['dropship'], verified: false,
     sourceUrl: 'https://www.erablue.id/rice-cooker/rice-cooker-cosmos-crj-3306-18l',
-    notes: 'Sumber garansi Cosmos CRJ-3306 (12 bulan; harga Rp339.000). Call center 09:00–21:00.' },
+    notes: 'Sumber garansi Cosmos CRJ-3306 (12 bulan; harga Rp339.000) dan produk fast-moving: Miyako MCM-508, KAW-1689 RC, WD-290 PHC, Cosmos 16-XDC. Call center 09:00–21:00.' },
+  { code: 'R-COSMOS-OS', name: 'Cosmos Official Store (store.cosmos.id)', partnerType: 'retailer', brands: ['Cosmos'], region: 'Nasional', city: 'Jakarta Barat',
+    website: 'https://store.cosmos.id', schemes: ['dropship', 'preorder'], verified: false,
+    sourceUrl: 'https://store.cosmos.id/products/cosmos-kipas-angin-stand-fan-16-xdc-1',
+    notes: 'Toko resmi PT Star Cosmos. Sumber foto & berat kirim 10 kg kipas 16-XDC (harga toko resmi Rp266.900).' },
   { code: 'R-LANGITMAS', name: 'Langitmas Gemilang', partnerType: 'retailer', brands: ['Samsung'], region: '', city: '',
     website: 'https://langitmas.com', schemes: ['dropship'], verified: false,
     sourceUrl: 'https://langitmas.com/product/samsung-ac-inverter-wind-free-1%c2%bd-pk-ar13tyeaewknse/',
@@ -171,6 +195,12 @@ export const IMPORT_PRODUCT_IMAGES: { sku: string; image: string; source: string
   { sku: 'AQU-AQRDTM268CB', image: 'https://p16-images-sign-sg.tokopedia-static.net/tos-alisg-i-aphluv4xwc-sg/16e035cca3d54f25abf6eb6e6b2e539e~tplv-aphluv4xwc-resize-jpeg:700:0.jpeg?lk3s=0ccea506&x-expires=1796492924&x-signature=vBvlkX0FwW3%2FAS6KwRYa5tiO1M4%3D&x-signature-webp=UptGVexN3BoHd0ZLir2kF2sow84%3D',
     source: 'https://www.tokopedia.com/aquaelektronik/aqua-elektronik-aqr-dtm268cbp-me-kulkas-2-door-205l-turbo-cooling-matcha-1735546242928641541' },
   { sku: 'AQU-AQW800F', image: 'https://cdn.ruparupa.io/ruparupa-com/image/upload/Products/10571684_1.jpg', source: 'https://www.ruparupa.com/p/aqua-8-kg-mesin-cuci-top-loading-aqw-800f.html' },
+  { sku: 'MYK-MCM508', image: 'https://static.retailworldvn.com/Products/Images/12205/296631/rice-cooker-miyako-mcm-508-18l-600x600.jpg', source: 'https://www.erablue.id/rice-cooker/rice-cooker-miyako-mcm-508-18l' },
+  { sku: 'CSM-16XDC', image: 'https://cdn.shopify.com/s/files/1/0586/0838/6151/files/16XDC-a_29e3b52e-b60b-479d-9cb7-2a48c98ec3bd.jpg?v=1776244199', source: 'https://store.cosmos.id/products/cosmos-kipas-angin-stand-fan-16-xdc-1' },
+  { sku: 'MYK-KAW1689RC', image: 'https://static.retailworldvn.com/Products/Images/12203/321958/kipas-angin-dinding-miyako-kaw-1689-rc-thumb-600x600.jpg', source: 'https://www.erablue.id/kipas-angin/kipas-angin-dinding-miyako-kaw-1689-rc' },
+  { sku: 'MYK-WD290PHC', image: 'https://static.retailworldvn.com/Products/Images/12212/296619/portable-water-dispenser-miyako-wd-290-phc-600x600.jpg', source: 'https://www.erablue.id/water-dispenser/portable-water-dispenser-miyako-wd-290-phc' },
+  { sku: 'PHL-HD1172', image: 'https://cdn.ruparupa.io/ruparupa-com/image/upload/Products/10074585_1.jpg', source: 'https://www.ruparupa.com/p/philips-setrika-hd1172-silver-hitam.html' },
+  { sku: 'PHL-HR2115', image: 'https://cdn.ruparupa.io/ruparupa-com/image/upload/Products/10658643_1.jpg', source: 'https://www.ruparupa.com/p/philips-2-ltr-blender-san-hr2115-00-putih-ungu.html' },
 ];
 
 /**
@@ -222,4 +252,18 @@ export const IMPORT_PRODUCT_DETAILS: ImportDetail[] = [
   { sku: 'AQU-AQW800F', source: 'https://www.ruparupa.com/p/aqua-8-kg-mesin-cuci-top-loading-aqw-800f.html',
     priceIdr: 3_159_000, weightKg: 37, lengthCm: 52, widthCm: 54, heightCm: 92, warrantyMonths: 12,
     warrantyText: 'Garansi motor 7 tahun, suku cadang 1 tahun' },
+  // ----- Fast-moving (DATA UJI) -----
+  // Berat MCM-508: 2,95 kg dari ulasan productnation.co (varian BTK WYG); CSM-16XDC: berat KIRIM 10 kg dari store.cosmos.id.
+  { sku: 'MYK-MCM508', source: 'https://www.erablue.id/rice-cooker/rice-cooker-miyako-mcm-508-18l', priceIdr: 249_000, weightKg: 2.95,
+    warrantyMonths: 12, warrantyText: 'Garansi resmi Miyako 12 bulan' },
+  { sku: 'CSM-16XDC', source: 'https://www.erablue.id/kipas-angin/kipas-berdiri-cosmos-16-xdc', priceIdr: 229_000, weightKg: 10, lengthCm: 55, widthCm: 21, heightCm: 45,
+    warrantyMonths: 12, warrantyText: 'Garansi resmi Cosmos 12 bulan' },
+  { sku: 'MYK-KAW1689RC', source: 'https://www.erablue.id/kipas-angin/kipas-angin-dinding-miyako-kaw-1689-rc', priceIdr: 419_000, weightKg: 3.5, lengthCm: 33, widthCm: 45, heightCm: 60,
+    warrantyMonths: 12, warrantyText: 'Garansi resmi Miyako 12 bulan' },
+  { sku: 'MYK-WD290PHC', source: 'https://www.erablue.id/water-dispenser/portable-water-dispenser-miyako-wd-290-phc', priceIdr: 469_000, weightKg: 1.6, lengthCm: 30, widthCm: 30, heightCm: 36,
+    warrantyMonths: 12, warrantyText: 'Garansi resmi Miyako 12 bulan' },
+  { sku: 'PHL-HD1172', source: 'https://www.ruparupa.com/p/philips-setrika-hd1172-silver-hitam.html', priceIdr: 389_000, weightKg: 1.09,
+    warrantyMonths: 24, warrantyText: 'Garansi servis Philips 24 bulan' },
+  { sku: 'PHL-HR2115', source: 'https://www.ruparupa.com/p/philips-2-ltr-blender-san-hr2115-00-putih-ungu.html', priceIdr: 779_000, weightKg: 3, lengthCm: 66, widthCm: 23, heightCm: 38,
+    warrantyMonths: 12, warrantyText: 'Garansi servis 12 bulan' },
 ];
