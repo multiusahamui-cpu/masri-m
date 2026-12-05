@@ -2,6 +2,8 @@ import React from 'react';
 import { Mail, Phone, MapPin } from 'lucide-react';
 import { PageView } from '../types';
 import { useLocale } from '../lib/i18n';
+import { useSite } from '../lib/site';
+import { HoursList, StatusBadge } from './site/SiteSections';
 
 interface FooterProps {
   onNavigate?: (view: PageView) => void;
@@ -9,6 +11,7 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   const { t } = useLocale();
+  const site = useSite();
   const handleNav = (view: PageView) => {
     if (onNavigate) {
       onNavigate(view);
@@ -55,6 +58,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <h4 className="font-bold text-lg mb-6 text-white border-b border-white/10 pb-2 inline-block">{t('footer.company')}</h4>
             <ul className="space-y-3 text-slate-300 text-sm">
               <li>
+                <button onClick={() => handleNav('service')} className="hover:text-masri-accent hover:pl-2 transition-all text-left">{t('nav.service')}</button>
+              </li>
+              <li>
+                <button onClick={() => handleNav('promo')} className="hover:text-masri-accent hover:pl-2 transition-all text-left">{t('nav.promo')}</button>
+              </li>
+              <li>
                 <button onClick={() => handleNav('about')} className="hover:text-masri-accent hover:pl-2 transition-all text-left">{t('footer.about')}</button>
               </li>
               <li>
@@ -91,6 +100,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                     <span>( 0752 ) 95000</span>
                 </li>
             </ul>
+            {site && (
+              <div className="mt-6 p-4 rounded-xl bg-white/5 space-y-2 text-slate-300">
+                <StatusBadge s={site.service.status} light />
+                <HoursList hours={site.service.hours} compact />
+              </div>
+            )}
           </div>
         </div>
         

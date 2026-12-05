@@ -8,7 +8,7 @@ import { useLocale } from '../../lib/i18n';
 interface Cat { id: string; code: string; name: string; group: 'electronics' | 'furniture' }
 
 /** Grid katalog dari API publik. Dipakai halaman depan (limit) dan Toko nasabah (dengan filter). */
-export const CatalogGrid: React.FC<{ onOpen: (id: string) => void; limit?: number; withFilters?: boolean; onLoaded?: (ok: boolean) => void }> = ({ onOpen, limit = 24, withFilters, onLoaded }) => {
+export const CatalogGrid: React.FC<{ onOpen: (id: string) => void; limit?: number; withFilters?: boolean; featuredOnly?: boolean; onLoaded?: (ok: boolean) => void }> = ({ onOpen, limit = 24, withFilters, featuredOnly, onLoaded }) => {
   const [items, setItems] = useState<CatalogProduct[] | null>(null);
   const [currency, setCurrency] = useState({ currency: 'IDR', locale: 'id-ID' });
   const [cats, setCats] = useState<Cat[]>([]);
@@ -20,13 +20,13 @@ export const CatalogGrid: React.FC<{ onOpen: (id: string) => void; limit?: numbe
   useEffect(() => { if (withFilters) api.get<{ categories: Cat[] }>('/catalog/categories').then((r) => setCats(r.categories)).catch(() => undefined); }, [withFilters]);
   useEffect(() => {
     const t = setTimeout(() => {
-      api.get<{ products: CatalogProduct[]; country: { currency: string; locale: string } }>(`/catalog/products${qs({ country, group, category, search, pageSize: limit })}`)
+      api.get<{ products: CatalogProduct[]; country: { currency: string; locale: string } }>(`/catalog/products${qs({ country, group, category, search, pageSize: limit, featured: featuredOnly ? '1' : undefined })}`)
         .then((r) => { setItems(r.products); setCurrency(r.country); onLoaded?.(true); })
         .catch(() => { setItems([]); onLoaded?.(false); });
     }, 200);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [group, category, search, limit, country]);
+  }, [group, category, search, limit, country, featuredOnly]);
 
   const money = (v: number) => fmtMoney(v, currency.currency);
   const chip = (active: boolean) => `px-3 py-1.5 rounded-full text-sm whitespace-nowrap border transition-colors ${active ? 'bg-masri-primary text-white border-masri-primary font-semibold' : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-masri-primary'}`;

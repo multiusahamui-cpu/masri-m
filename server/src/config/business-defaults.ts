@@ -17,6 +17,10 @@ export interface ConfigDefinition {
   jsonSchema?: z.ZodType;
 }
 
+const HOURS = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/, 'Format jam "08:00-17:00"').refine((v) => v.slice(0, 5) < v.slice(6), 'Jam tutup harus setelah jam buka').nullable();
+/** Jam layanan mingguan: setiap hari "HH:MM-HH:MM" atau null (tutup). Dipakai juga untuk jam per cabang. */
+export const weeklyHoursSchema = z.object({ mon: HOURS, tue: HOURS, wed: HOURS, thu: HOURS, fri: HOURS, sat: HOURS, sun: HOURS });
+
 const tenorMarginSchema = z
   .record(z.string(), z.number('Margin harus angka').min(0, 'Margin minimal 0%').max(100, 'Margin maksimal 100%'))
   .refine((v) => Object.keys(v).every((k) => /^[1-9]\d{0,2}$/.test(k)), 'Tenor harus berupa angka bulan (1-999)')
@@ -259,6 +263,32 @@ export const CONFIG_DEFINITIONS: ConfigDefinition[] = [
     description: 'Nasabah yang menerima promo dalam jangka ini dilewati pada kampanye berikutnya (mencegah spam).', valueType: 'number', defaultValue: 3, min: 1, max: 60, unit: 'hari',
   },
   {
+    key: 'general.service_hours', category: 'general', label: 'Jam Layanan (Cabang & CS WhatsApp)',
+    description: 'Jam buka per hari dalam waktu setempat, format "08:00-17:00"; null = tutup. Cabang yang tidak punya jam sendiri mengikuti jam ini. Tampil di website (status Buka/Tutup) & dipakai Asisten Virtual.',
+    valueType: 'json', isPublic: true,
+    defaultValue: { mon: '08:00-17:00', tue: '08:00-17:00', wed: '08:00-17:00', thu: '08:00-17:00', fri: '08:00-17:00', sat: '08:00-13:00', sun: null },
+    jsonSchema: weeklyHoursSchema,
+  },
+  {
+    key: 'general.holidays', category: 'general', label: 'Hari Libur (Layanan Tutup)',
+    description: 'Daftar tanggal tutup, mis. libur nasional & cuti bersama: [{"date":"2027-01-01","name":"Tahun Baru"}]. Tampil di website.',
+    valueType: 'json', isPublic: true, defaultValue: [],
+    jsonSchema: z.array(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD'), name: z.string().min(1).max(80) })).max(100),
+  },
+  {
+    key: 'general.timezone', category: 'general', label: 'Zona Waktu Layanan',
+    description: 'Zona waktu IANA untuk jam layanan, mis. Asia/Jakarta, Asia/Makassar, Asia/Jayapura.', valueType: 'string', defaultValue: 'Asia/Jakarta', isPublic: true,
+  },
+  {
+    key: 'general.support_email', category: 'general', label: 'Email Layanan Nasabah',
+    description: 'Ditampilkan di website (kontak). Kosong = tidak ditampilkan.', valueType: 'string', defaultValue: '', isPublic: true,
+  },
+  {
+    key: 'general.return_report_days', category: 'general', label: 'Batas Lapor Barang Rusak / Tidak Sesuai',
+    description: 'Berapa hari setelah barang diterima nasabah masih bisa mengajukan retur (rusak, tidak sesuai, cacat). Tampil di kebijakan retur website.',
+    valueType: 'number', defaultValue: 7, min: 1, max: 90, unit: 'hari', isPublic: true,
+  },
+  {
     key: 'general.legal_name', category: 'general', label: 'Nama Badan Usaha (Legal)',
     description: 'Nama resmi badan usaha di negara ini (mis. "PT ... " / "... Sdn. Bhd."). Ditampilkan di Syarat & Ketentuan dan Kebijakan Privasi.',
     valueType: 'string', defaultValue: '', isPublic: true,
@@ -288,7 +318,7 @@ export const COUNTRY_DEFAULTS: Record<string, Record<string, unknown>> = {
     'shipping.internal_rate_per_km': 1.5, 'shipping.free_shipping_min_order': 1_500, 'shipping.internal_flat_fee': 25, 'shipping.installation_fee': 0,
     'shipping.partner_couriers': ['poslaju', 'jnt', 'citylink', 'ninjavan', 'dhl'],
     'finance.expense_mc_limit': 1_500, 'finance.expense_monthly_budget': 8_000, 'finance.cash_variance_tolerance': 5,
-    'general.support_whatsapp': '+60123000000',
+    'general.support_whatsapp': '+60123000000', 'general.timezone': 'Asia/Kuala_Lumpur',
   },
   BN: {
     'credit.max_financing_amount': 8_000, 'credit.bizmgr_approval_limit': 3_000, 'credit.late_tazir_flat': 5,
@@ -296,7 +326,7 @@ export const COUNTRY_DEFAULTS: Record<string, Record<string, unknown>> = {
     'shipping.internal_rate_per_km': 0.5, 'shipping.free_shipping_min_order': 500, 'shipping.internal_flat_fee': 10, 'shipping.installation_fee': 0,
     'shipping.partner_couriers': [],
     'finance.expense_mc_limit': 500, 'finance.expense_monthly_budget': 3_000, 'finance.cash_variance_tolerance': 2,
-    'general.support_whatsapp': '+6737000000',
+    'general.support_whatsapp': '+6737000000', 'general.timezone': 'Asia/Brunei',
   },
 };
 export const defaultFor = (key: string, country = 'ID') =>

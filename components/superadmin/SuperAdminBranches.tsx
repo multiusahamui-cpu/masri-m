@@ -64,11 +64,38 @@ export const SuperAdminBranches: React.FC = () => {
   );
 };
 
+const DAYS: [string, string][] = [['mon', 'Senin'], ['tue', 'Selasa'], ['wed', 'Rabu'], ['thu', 'Kamis'], ['fri', 'Jumat'], ['sat', 'Sabtu'], ['sun', 'Minggu']];
+const DEFAULT_HOURS: Record<string, string | null> = { mon: '08:00-17:00', tue: '08:00-17:00', wed: '08:00-17:00', thu: '08:00-17:00', fri: '08:00-17:00', sat: '08:00-13:00', sun: null };
+
+/** Editor jam buka per hari ("HH:MM-HH:MM" atau tutup). */
+export const HoursEditor: React.FC<{ value: Record<string, string | null>; onChange: (v: Record<string, string | null>) => void }> = ({ value, onChange }) => (
+  <div className="space-y-1.5">
+    {DAYS.map(([k, label]) => {
+      const h = value[k];
+      const [open, close] = h ? h.split('-') : ['08:00', '17:00'];
+      return (
+        <div key={k} className="flex items-center gap-2 text-sm">
+          <span className="w-16">{label}</span>
+          <label className="flex items-center gap-1 text-xs w-16"><input type="checkbox" checked={!!h} onChange={(e) => onChange({ ...value, [k]: e.target.checked ? `${open}-${close}` : null })} />Buka</label>
+          {h ? <>
+            <input type="time" className={`${inputCls} !w-28`} value={open} onChange={(e) => onChange({ ...value, [k]: `${e.target.value}-${close}` })} />
+            <span>–</span>
+            <input type="time" className={`${inputCls} !w-28`} value={close} onChange={(e) => onChange({ ...value, [k]: `${open}-${e.target.value}` })} />
+          </> : <span className="text-xs text-slate-400">Tutup</span>}
+        </div>
+      );
+    })}
+  </div>
+);
+
 const BranchForm: React.FC<{ branch: Branch | null; countries: Country[]; onClose: () => void; onSaved: () => void }> = ({ branch, countries, onClose, onSaved }) => {
   const [form, setForm] = useState({
     code: branch?.code ?? '', name: branch?.name ?? '', city: branch?.city ?? '', address: branch?.address ?? '', postalCode: branch?.postalCode ?? '',
     phone: branch?.phone ?? '', countryCode: branch?.countryCode ?? 'ID', hasBufferStock: branch?.hasBufferStock ?? true,
+    whatsapp: branch?.whatsapp ?? '', mapsUrl: branch?.mapsUrl ?? '',
   });
+  const [ownHours, setOwnHours] = useState(!!branch?.openingHours);
+  const [hours, setHours] = useState<Record<string, string | null>>(branch?.openingHours ?? DEFAULT_HOURS);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
@@ -79,7 +106,7 @@ const BranchForm: React.FC<{ branch: Branch | null; countries: Country[]; onClos
     setError(null);
     try {
       const { code, ...rest } = form;
-      const body = { ...rest, phone: form.phone || null };
+      const body = { ...rest, phone: form.phone || null, whatsapp: form.whatsapp || null, mapsUrl: form.mapsUrl || null, openingHours: ownHours ? hours : null };
       if (branch) await api.patch(`/admin/branches/${branch.id}`, body);
       else await api.post('/admin/branches', { ...body, code });
       onSaved();
@@ -122,9 +149,27 @@ const BranchForm: React.FC<{ branch: Branch | null; countries: Country[]; onClos
             <input className={inputCls} value={form.postalCode} onChange={set('postalCode')} placeholder="5 digit" maxLength={5} />
           </div>
         </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className={labelCls}>Telepon</label>
+            <input className={inputCls} value={form.phone} onChange={set('phone')} placeholder="+62..." />
+          </div>
+          <div>
+            <label className={labelCls}>WhatsApp cabang (website)</label>
+            <input className={inputCls} value={form.whatsapp} onChange={set('whatsapp')} placeholder="+62812..." />
+          </div>
+        </div>
         <div>
-          <label className={labelCls}>Telepon</label>
-          <input className={inputCls} value={form.phone} onChange={set('phone')} placeholder="+62..." />
+          <label className={labelCls}>Tautan peta (Google Maps, https://…)</label>
+          <input className={inputCls} value={form.mapsUrl} onChange={set('mapsUrl')} placeholder="https://maps.app.goo.gl/..." />
+        </div>
+        <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-700 space-y-2">
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={ownHours} onChange={(e) => setOwnHours(e.target.checked)} />
+            Jam buka khusus cabang ini
+          </label>
+          {ownHours ? <HoursEditor value={hours} onChange={setHours} />
+            : <p className="text-xs text-slate-500">Mengikuti jam layanan umum di Parameter Bisnis (general.service_hours). Tampil di website beserta status Buka/Tutup.</p>}
         </div>
         {branch?.type !== 'head_office' && (
           <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">

@@ -4,7 +4,8 @@ import { Hero } from './components/Hero';
 import { ShariaPrinciples } from './components/ShariaPrinciples';
 import { ProductShowcase } from './components/ProductShowcase';
 import { HomeBanners } from './components/HomeBanners';
-import { CustomerOnboarding } from './components/PricingFAQ';
+import { ContactSection, Faq, FloatingWhatsApp, HowToOrder, Promises, ServiceStrip } from './components/site/SiteSections';
+import { PromoPage, ServicePage } from './components/site/SitePages';
 import { RolePortals } from './components/RolePortals';
 import { Partners } from './components/Partners';
 import { Footer } from './components/Footer';
@@ -173,11 +174,15 @@ function App() {
         {view === 'home' && (
           <div className="animate-in fade-in duration-500 pt-20">
             <Hero onExplore={() => handleNavigate('home', 'catalog')} />
+            <ServiceStrip />
             <HomeBanners />
             <Partners />
             <ShariaPrinciples />
             <ProductShowcase onApply={handleRegisterClick} onCheckout={() => setView('checkout')} />
-            <CustomerOnboarding />
+            <HowToOrder onCatalog={() => handleNavigate('home', 'catalog')} onApply={() => handleRegisterClick()} />
+            <Promises />
+            <Faq limit={6} onMore={() => handleNavigate('service')} />
+            <ContactSection maxBranches={6} onAll={() => handleNavigate('service')} />
             <RolePortals />
             
             {/* Call to Action Section */}
@@ -209,12 +214,15 @@ function App() {
           />
         )}
         {view === 'credit-track' && <PublicCreditTrack key={`${trackAppNo}-${trackPhone}`} initialAppNo={trackAppNo} initialPhone={trackPhone} onBack={() => handleNavigate('home')} />}
+        {view === 'service' && <ServicePage onBack={() => handleNavigate('home')} />}
+        {view === 'promo' && <PromoPage onBack={() => handleNavigate('home')} onApply={handleRegisterClick} onCheckout={() => setView('checkout')} />}
         {view === 'checkout' && <CheckoutPage onBack={() => handleNavigate('home')} onTrack={(no) => { setTrackOrderNo(no); setTrackPhone(undefined); setView('order-track'); }} />}
         {view === 'account' && <CustomerAccount onBack={() => handleNavigate('home')} onApply={() => handleRegisterClick()} />}
         {view === 'order-track' && <OrderTrackPage key={`${trackOrderNo}-${trackPhone}`} initialOrderNo={trackOrderNo} initialPhone={trackPhone} onBack={() => handleNavigate('home')} />}
       </main>
 
       <Footer onNavigate={handleNavigate} />
+      <FloatingWhatsApp />
       <VirtualAssistant
         onApply={(p) => handleRegisterClick(p)}
         onCheckout={() => setView('checkout')}

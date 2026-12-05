@@ -21,9 +21,10 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, isDarkM
   const { t } = useLocale();
   const accountLabel = customer ? t('nav.account') : t('nav.signin');
 
-  const handleNavClick = (href: string) => {
+  const handleNavClick = (href?: string, view?: PageView) => {
     setIsMenuOpen(false);
-    onNavigate('home', href.replace('#', ''));
+    if (view) { onNavigate(view); return; }
+    onNavigate('home', (href ?? '#home').replace('#', ''));
   };
 
   return (
@@ -51,7 +52,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, isDarkM
             {NAV_LINKS.map((link) => (
               <button 
                 key={link.key} 
-                onClick={() => handleNavClick(link.href)}
+                onClick={() => handleNavClick(link.href, link.view)}
                 className="hidden lg:inline text-sm font-bold text-masri-light hover:text-white hover:underline underline-offset-4 transition-all whitespace-nowrap"
               >
                 {t(link.key)}
@@ -113,7 +114,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onNavigate, isDarkM
             {NAV_LINKS.map((link) => (
               <button
                 key={link.key}
-                onClick={() => handleNavClick(link.href)}
+                onClick={() => handleNavClick(link.href, link.view)}
                 className="block w-full text-left px-4 py-4 text-base font-bold text-white hover:bg-white/10 rounded-xl"
               >
                 {t(link.key)}

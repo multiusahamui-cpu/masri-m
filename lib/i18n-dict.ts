@@ -181,6 +181,24 @@ const id: Dict = {
   'wal.notEnough': 'Saldo tidak cukup — top-up dulu di tab Dompet.', 'wal.confirmPay': 'Bayar {amount}',
   // Pengajuan & pelunasan wajib MFA
   'apply.loginFirst': 'Pengajuan online memerlukan Akun Saya: masuk / daftar dengan nomor HP Anda (kode WhatsApp). Data Anda terisi otomatis.', 'apply.phoneLocked': 'Nomor HP mengikuti Akun Saya yang sedang masuk', 'pay.settleAccount': 'Pelunasan dipercepat: masuk ke Akun Saya (dengan verifikasi) atau datang ke kasir cabang.',
+  // Website nasabah: layanan, cara pesan, FAQ, kontak, promo
+  'nav.howto': 'Cara Pesan', 'nav.promo': 'Promo', 'nav.service': 'Layanan & Bantuan', 'site.day.mon': 'Sen', 'site.day.tue': 'Sel', 'site.day.wed': 'Rab',
+  'site.day.thu': 'Kam', 'site.day.fri': 'Jum', 'site.day.sat': 'Sab', 'site.day.sun': 'Min', 'site.openNow': 'Buka sekarang · tutup {time}',
+  'site.closedNow': 'Sedang tutup · buka {next}', 'site.closedHoliday': 'Libur {name} · buka {next}', 'site.todayAt': 'hari ini {time}', 'site.closed': 'Tutup',
+  'site.waGreeting': 'Assalamualaikum Masri-M, saya ingin bertanya.', 'site.chatWa': 'Chat WhatsApp', 'site.howTitle': 'Cara Memesan',
+  'site.howLead': 'Pilih beli tunai atau cicilan Murabahah tanpa riba. Semua bisa dipantau dari ponsel.', 'site.seeCatalog': 'Lihat katalog',
+  'site.fraudWarn': 'Waspada penipuan: Masri-M tidak pernah meminta transfer ke rekening pribadi, password, kode verifikasi, atau PIN. Pembayaran hanya lewat Virtual Account/QRIS resmi, dompet Masri-M, atau kasir cabang.',
+  'site.faqSearch': 'Cari pertanyaan, mis. uang muka, garansi, pengiriman…', 'site.all': 'Semua',
+  'site.faqNone': 'Tidak ada yang cocok. Tanyakan langsung lewat WhatsApp.', 'site.faqAll': 'Lihat semua tanya jawab', 'site.headOffice': 'Kantor Pusat',
+  'site.map': 'Peta', 'site.contactTitle': 'Jam Layanan & Kontak', 'site.hoursTitle': 'Jam layanan',
+  'site.tzNote': 'Waktu setempat ({tz}). Cabang dapat memiliki jam sendiri.', 'site.reachUs': 'Hubungi kami',
+  'site.waOpen': 'Kami sedang online — biasanya membalas dalam beberapa menit.',
+  'site.waClosed': 'Di luar jam layanan — pesan Anda dibalas pada jam buka berikutnya.', 'site.holidaysTitle': 'Libur terdekat',
+  'site.noHolidays': 'Tidak ada libur dalam 60 hari ke depan.', 'site.branchesTitle': 'Kantor & Cabang', 'site.allBranches': 'Lihat semua {n} cabang',
+  'site.policiesTitle': 'Kebijakan Layanan', 'site.serviceTitle': 'Layanan & Bantuan',
+  'site.serviceLead': 'Janji layanan, jam buka, cabang, kebijakan, dan jawaban atas pertanyaan yang sering diajukan.', 'site.promoTitle': 'Promo & Kampanye',
+  'site.promoLead': 'Penawaran yang sedang berlaku. Kode promo dipakai saat checkout atau pengajuan cicilan.', 'site.promoProducts': 'Produk Pilihan',
+  'site.promoProductsLead': 'Produk unggulan, promo, dan terbaru pilihan tim kami.',
 };
 
 const ms: Dict = {
@@ -358,6 +376,25 @@ const ms: Dict = {
   'wal.notEnough': 'Baki tidak mencukupi — tambah nilai dahulu di tab Dompet.', 'wal.confirmPay': 'Bayar {amount}',
   // Pengajuan & pelunasan wajib MFA
   'apply.loginFirst': 'Permohonan dalam talian memerlukan Akaun Saya: log masuk / daftar dengan nombor telefon anda (kod WhatsApp). Maklumat anda diisi secara automatik.', 'apply.phoneLocked': 'Nombor telefon mengikut Akaun Saya yang sedang log masuk', 'pay.settleAccount': 'Penyelesaian awal: log masuk ke Akaun Saya (dengan pengesahan) atau datang ke kaunter cawangan.',
+  // Website nasabah: layanan, cara pesan, FAQ, kontak, promo
+  'nav.howto': 'Cara Membeli', 'nav.promo': 'Promosi', 'nav.service': 'Perkhidmatan & Bantuan', 'site.day.mon': 'Isn', 'site.day.tue': 'Sel',
+  'site.day.wed': 'Rab', 'site.day.thu': 'Kha', 'site.day.fri': 'Jum', 'site.day.sat': 'Sab', 'site.day.sun': 'Ahd',
+  'site.openNow': 'Dibuka sekarang · tutup {time}', 'site.closedNow': 'Sedang tutup · dibuka {next}', 'site.closedHoliday': 'Cuti {name} · dibuka {next}',
+  'site.todayAt': 'hari ini {time}', 'site.closed': 'Tutup', 'site.waGreeting': 'Assalamualaikum Masri-M, saya ingin bertanya.',
+  'site.chatWa': 'Sembang WhatsApp', 'site.howTitle': 'Cara Membeli',
+  'site.howLead': 'Pilih beli tunai atau ansuran Murabahah tanpa riba. Semuanya boleh dipantau dari telefon.', 'site.seeCatalog': 'Lihat katalog',
+  'site.fraudWarn': 'Awas penipuan: Masri-M tidak pernah meminta pindahan ke akaun peribadi, kata laluan, kod pengesahan atau PIN. Bayaran hanya melalui saluran rasmi, dompet Masri-M atau kaunter cawangan.',
+  'site.faqSearch': 'Cari soalan, cth. wang pendahuluan, jaminan, penghantaran…', 'site.all': 'Semua',
+  'site.faqNone': 'Tiada yang sepadan. Tanya terus melalui WhatsApp.', 'site.faqAll': 'Lihat semua soalan lazim', 'site.headOffice': 'Ibu Pejabat',
+  'site.map': 'Peta', 'site.contactTitle': 'Waktu Perkhidmatan & Hubungi', 'site.hoursTitle': 'Waktu perkhidmatan',
+  'site.tzNote': 'Waktu tempatan ({tz}). Cawangan mungkin mempunyai waktu sendiri.', 'site.reachUs': 'Hubungi kami',
+  'site.waOpen': 'Kami dalam talian — biasanya membalas dalam beberapa minit.',
+  'site.waClosed': 'Di luar waktu perkhidmatan — mesej anda dibalas pada waktu buka seterusnya.', 'site.holidaysTitle': 'Cuti terdekat',
+  'site.noHolidays': 'Tiada cuti dalam 60 hari akan datang.', 'site.branchesTitle': 'Pejabat & Cawangan', 'site.allBranches': 'Lihat semua {n} cawangan',
+  'site.policiesTitle': 'Polisi Perkhidmatan', 'site.serviceTitle': 'Perkhidmatan & Bantuan',
+  'site.serviceLead': 'Janji perkhidmatan, waktu buka, cawangan, polisi dan jawapan kepada soalan lazim.', 'site.promoTitle': 'Promosi & Kempen',
+  'site.promoLead': 'Tawaran yang sedang berlangsung. Kod promosi digunakan semasa daftar keluar atau permohonan ansuran.',
+  'site.promoProducts': 'Produk Pilihan', 'site.promoProductsLead': 'Produk pilihan, promosi dan terbaharu daripada pasukan kami.',
 };
 
 const en: Dict = {
@@ -533,6 +570,22 @@ const en: Dict = {
   'wal.notEnough': 'Insufficient balance — top up first in the Wallet tab.', 'wal.confirmPay': 'Pay {amount}',
   // Pengajuan & pelunasan wajib MFA
   'apply.loginFirst': 'Online applications require My Account: sign in / sign up with your mobile number (WhatsApp code). Your details are filled in automatically.', 'apply.phoneLocked': 'Mobile number follows the My Account you are signed in to', 'pay.settleAccount': 'Early settlement: sign in to My Account (with verification) or visit a branch cashier.',
+  // Website nasabah: layanan, cara pesan, FAQ, kontak, promo
+  'nav.howto': 'How to Order', 'nav.promo': 'Promotions', 'nav.service': 'Service & Help', 'site.day.mon': 'Mon', 'site.day.tue': 'Tue', 'site.day.wed': 'Wed',
+  'site.day.thu': 'Thu', 'site.day.fri': 'Fri', 'site.day.sat': 'Sat', 'site.day.sun': 'Sun', 'site.openNow': 'Open now · closes {time}',
+  'site.closedNow': 'Closed · opens {next}', 'site.closedHoliday': 'Holiday: {name} · opens {next}', 'site.todayAt': 'today {time}', 'site.closed': 'Closed',
+  'site.waGreeting': 'Assalamualaikum Masri-M, I have a question.', 'site.chatWa': 'Chat on WhatsApp', 'site.howTitle': 'How to Order',
+  'site.howLead': 'Buy with cash or with interest-free Murabahah instalments. Follow everything from your phone.', 'site.seeCatalog': 'See catalogue',
+  'site.fraudWarn': 'Beware of fraud: Masri-M never asks you to transfer to a personal account or to share your password, verification code or PIN. Pay only through official virtual accounts/QRIS, your Masri-M wallet, or a branch cashier.',
+  'site.faqSearch': 'Search questions, e.g. down payment, warranty, delivery…', 'site.all': 'All', 'site.faqNone': 'No match. Ask us directly on WhatsApp.',
+  'site.faqAll': 'See all questions', 'site.headOffice': 'Head office', 'site.map': 'Map', 'site.contactTitle': 'Service Hours & Contact',
+  'site.hoursTitle': 'Service hours', 'site.tzNote': 'Local time ({tz}). Branches may have their own hours.', 'site.reachUs': 'Contact us',
+  'site.waOpen': 'We\'re online — we usually reply within minutes.', 'site.waClosed': 'Outside service hours — we will reply when we next open.',
+  'site.holidaysTitle': 'Upcoming holidays', 'site.noHolidays': 'No holidays in the next 60 days.', 'site.branchesTitle': 'Offices & Branches',
+  'site.allBranches': 'See all {n} branches', 'site.policiesTitle': 'Service Policies', 'site.serviceTitle': 'Service & Help',
+  'site.serviceLead': 'Our service promise, opening hours, branches, policies, and answers to common questions.', 'site.promoTitle': 'Promotions & Campaigns',
+  'site.promoLead': 'Current offers. Promo codes are applied at checkout or in your instalment application.', 'site.promoProducts': 'Featured Products',
+  'site.promoProductsLead': 'Featured, promotional and new products selected by our team.',
 };
 
 export const DICT: Record<'id' | 'ms' | 'en', Dict> = { id, ms, en };

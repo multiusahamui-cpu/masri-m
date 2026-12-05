@@ -48,7 +48,7 @@ export interface MenuItem {
   id: string;
 }
 
-export type PageView = 'home' | 'product-detail' | 'credit-application' | 'credit-track' | 'checkout' | 'order-track' | 'account' | 'internal-portal' | 'dashboard' | 'about' | 'terms' | 'privacy' | 'careers';
+export type PageView = 'home' | 'product-detail' | 'credit-application' | 'credit-track' | 'checkout' | 'order-track' | 'account' | 'internal-portal' | 'dashboard' | 'about' | 'terms' | 'privacy' | 'careers' | 'service' | 'promo';
 
 export enum NavigationSection {
   HOME = 'home',
@@ -203,6 +203,10 @@ export interface Branch {
   address: string;
   postalCode: string | null;
   phone: string | null;
+  whatsapp?: string | null;
+  mapsUrl?: string | null;
+  /** null = mengikuti jam layanan umum (Parameter Bisnis) */
+  openingHours?: Record<string, string | null> | null;
   hasBufferStock: boolean;
   isActive: boolean;
   userCount: number;

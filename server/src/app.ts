@@ -33,6 +33,7 @@ import { customerRouter } from './routes/customer.js';
 import { customerSecurityRouter } from './routes/customer-security.js';
 import { customerProfileRouter } from './routes/customer-profile.js';
 import { customerWalletRouter, walletAdminRouter } from './routes/wallet.js';
+import { publicSiteRouter, siteContentAdminRouter } from './routes/site.js';
 import { accountingRouter } from './routes/accounting.js';
 import { payablesRouter } from './routes/payables.js';
 import { bankrecRouter } from './routes/bankrec.js';
@@ -91,7 +92,7 @@ export function createApp() {
 
   app.use('/api/auth', authRouter);
   // customerSecurityRouter SEBELUM customerRouter: router itu memasang requireCustomer untuk /customer/* yang tidak dikenalnya
-  app.use('/api', publicConfigRouter, catalogRouter, publicCreditRouter, publicShopRouter, devCourierRouter, assistantRouter, customerSecurityRouter, customerProfileRouter, customerWalletRouter, customerRouter, publicMarketingRouter);
+  app.use('/api', publicConfigRouter, catalogRouter, publicCreditRouter, publicShopRouter, devCourierRouter, assistantRouter, customerSecurityRouter, customerProfileRouter, customerWalletRouter, customerRouter, publicMarketingRouter, publicSiteRouter);
 
   // Semua endpoint Super Admin
   const superAdmin = express.Router();
@@ -108,7 +109,7 @@ export function createApp() {
   staff.use(branchesRouter, customersRouter, notificationsRouter, productsRouter);
   staff.use('/inventory', inventoryRouter);
   staff.use('/credit', creditRouter);
-  staff.use(shipmentsRouter, paymentsRouter, financeRouter, aftersalesRouter, filesRouter, accountingRouter, payablesRouter, bankrecRouter, operationsRouter, marketingRouter, walletAdminRouter);
+  staff.use(shipmentsRouter, paymentsRouter, financeRouter, aftersalesRouter, filesRouter, accountingRouter, payablesRouter, bankrecRouter, operationsRouter, marketingRouter, walletAdminRouter, siteContentAdminRouter);
   staff.use('/helpdesk', helpdeskRouter);
   app.use('/api', staff);
 

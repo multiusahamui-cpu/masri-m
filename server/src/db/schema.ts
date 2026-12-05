@@ -31,6 +31,9 @@ export const branches = pgTable('branches', {
   address: text('address').notNull().default(''),
   postalCode: varchar('postal_code', { length: 10 }), // dipakai agregator kurir (Biteship)
   phone: varchar('phone', { length: 32 }),
+  whatsapp: varchar('whatsapp', { length: 32 }),        // WA cabang (tampil di website)
+  mapsUrl: text('maps_url'),                            // tautan Google Maps / OpenStreetMap
+  openingHours: jsonb('opening_hours').$type<Record<string, string | null>>(), // null = ikut Parameter general.service_hours
   hasBufferStock: boolean('has_buffer_stock').notNull().default(true),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -1337,6 +1340,18 @@ export const promoRedemptions = pgTable('promo_redemptions', {
   campaignId: uuid('campaign_id'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex('promo_red_source_uq').on(t.sourceType, t.sourceId), index('promo_red_promo_idx').on(t.promoId, t.status), index('promo_red_phone_idx').on(t.phone)]);
+
+/** Konten website yang diedit Marketing (cara memesan, FAQ, janji layanan, kebijakan) per negara & bahasa. Kosong = isi bawaan. */
+export const siteContent = pgTable('site_content', {
+  key: varchar('key', { length: 48 }).notNull(),
+  countryCode: varchar('country_code', { length: 2 }).notNull().references(() => countries.code),
+  lang: varchar('lang', { length: 2 }).notNull(),
+  title: text('title'),
+  body: text('body'),
+  items: jsonb('items').$type<Record<string, string>[]>(),
+  updatedBy: uuid('updated_by').references(() => users.id),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.key, t.countryCode, t.lang] })]);
 
 export const banners = pgTable('banners', {
   id: uuid('id').primaryKey().defaultRandom(),

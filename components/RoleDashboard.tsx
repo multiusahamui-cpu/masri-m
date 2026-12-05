@@ -22,6 +22,7 @@ import { AfterSalesWorkspace, PayoutsWorkspace } from './aftersales/AfterSales';
 import { PayablesModule, Suppliers } from './accounting/Payables';
 import { BankRecModule } from './accounting/BankRec';
 import { WalletKycReview, WalletList } from './finance/WalletAdmin';
+import { SiteContentEditor } from './marketing/SiteContentEditor';
 import { QuarantineWorkspace, IqalahWorkspace } from './operations/Operations';
 import { MarketingModule } from './marketing/Marketing';
 import { PageHeader } from './superadmin/ui';
@@ -123,6 +124,7 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, authUser, on
         if (role === 'warehouse' && activeMenu === 'suppliers') return (
             <div className="space-y-6"><PageHeader icon={<SupIcon className="w-6 h-6" />} title="Pemasok" subtitle="Master pemasok dipilih saat penerimaan barang. Perubahan rekening & tempo bayar oleh Bookkeeping." />
             <Suppliers country={authUser.branch?.countryCode ?? 'ID'} readOnly canCreate /></div>);
+        if (role === 'marketing' && activeMenu === 'site-content') return <SiteContentEditor />;
         if (role === 'marketing') return <MarketingModule key={activeMenu} menu={activeMenu} currentUser={authUser} />;
         if (role === 'biz-mgr' && activeMenu === 'marketing') return <MarketingModule menu="report" currentUser={authUser} />;
 

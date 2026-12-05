@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { weeklyHoursSchema } from '../config/business-defaults.js';
 import { z } from 'zod';
 import { asc, eq, sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
@@ -14,6 +15,7 @@ const codeSchema = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{2,16}$/, 'Ko
 const selectWithCounts = {
   id: branches.id, code: branches.code, name: branches.name, type: branches.type, countryCode: branches.countryCode,
   city: branches.city, address: branches.address, postalCode: branches.postalCode, phone: branches.phone, hasBufferStock: branches.hasBufferStock,
+  whatsapp: branches.whatsapp, mapsUrl: branches.mapsUrl, openingHours: branches.openingHours,
   isActive: branches.isActive, createdAt: branches.createdAt, updatedAt: branches.updatedAt,
   userCount: sql<number>`(select count(*)::int from "users" u where u."branch_id" = "branches"."id" and u."status" = 'active')`,
 };
@@ -31,6 +33,9 @@ const createSchema = z.object({
   address: z.string().trim().max(300).default(''),
   postalCode: z.string().trim().regex(/^\d{5}$/, 'Kode pos 5 digit').nullish().or(z.literal('').transform(() => null)),
   phone: phoneSchema,
+  whatsapp: phoneSchema,
+  mapsUrl: z.url('Tautan peta tidak valid').refine((u) => u.startsWith('https://'), 'Tautan peta harus https://').nullish().or(z.literal('').transform(() => null)),
+  openingHours: weeklyHoursSchema.nullish(), // null = ikut jam layanan umum (Parameter Bisnis)
   hasBufferStock: z.boolean().default(true),
 });
 
@@ -42,7 +47,7 @@ adminBranchesRouter.post('/branches', async (req, res) => {
   if (dup) throw new HttpError(409, 'Kode cabang sudah dipakai');
 
   // Kantor Pusat dibuat oleh seed; dari layar ini selalu cabang.
-  const [created] = await db.insert(branches).values({ ...body, phone: body.phone ?? null, type: 'branch' }).returning();
+  const [created] = await db.insert(branches).values({ ...body, phone: body.phone ?? null, whatsapp: body.whatsapp ?? null, type: 'branch' }).returning();
   await writeAudit(req, { action: 'branch.create', entityType: 'branch', entityId: created.id, after: created });
   res.status(201).json({ branch: created });
 });
@@ -64,7 +69,7 @@ adminBranchesRouter.patch('/branches/:id', async (req, res) => {
   }
 
   const [after] = await db.update(branches)
-    .set({ ...body, phone: body.phone === undefined ? undefined : body.phone ?? null, updatedAt: new Date() })
+    .set({ ...body, phone: body.phone === undefined ? undefined : body.phone ?? null, whatsapp: body.whatsapp === undefined ? undefined : body.whatsapp ?? null, updatedAt: new Date() })
     .where(eq(branches.id, id)).returning();
   await writeAudit(req, { action: 'branch.update', entityType: 'branch', entityId: id, before, after });
   res.json({ branch: after });

@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { serviceInfo } from '../routes/site.js';
 import { z } from 'zod';
 import { sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
@@ -75,7 +76,7 @@ const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: 'get_policies',
-    description: 'Parameter bisnis resmi: margin per tenor, uang muka minimum, plafon pembiayaan, ongkir, nomor WhatsApp CS, daftar cabang.',
+    description: 'Parameter bisnis resmi: margin per tenor, uang muka minimum, plafon pembiayaan, ongkir, nomor WhatsApp CS, daftar cabang, jam layanan & status buka/tutup saat ini, hari libur.',
     input_schema: { type: 'object', properties: {} },
   },
   {
@@ -175,7 +176,8 @@ async function runTool(name: string, raw: unknown, ctx: ToolCtx): Promise<unknow
       const [cfg, br] = await Promise.all([internal(`/config/public?country=${ctx.country}`), internal(`/catalog/branches?country=${ctx.country}`)]);
       if (cfg.error) return cfg;
       const { ['assistant.enabled']: _a, ...config } = cfg.config ?? {};
-      return { country: { code: cfg.country.code, name: cfg.country.name, currency: cfg.country.currency }, config, branches: br.branches ?? [] };
+      const { allHolidays: _h, ...service } = await serviceInfo(ctx.country);
+      return { country: { code: cfg.country.code, name: cfg.country.name, currency: cfg.country.currency }, config, branches: br.branches ?? [], service };
     }
     case 'check_credit_application': {
       const a = z.object({ app_no: z.string().trim().min(5).max(40), phone }).parse(raw);

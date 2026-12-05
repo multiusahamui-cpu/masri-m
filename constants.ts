@@ -8,14 +8,17 @@ import {
   PenTool, Calendar, Scale, Banknote, PlusCircle, MessageSquare, Book, 
   AlertTriangle, BookOpen, FileBarChart, Calculator, Megaphone, Tag, Mail,
   Briefcase, Database, Store, Headset, HelpCircle, ShieldCheck, SlidersHorizontal, KeyRound, Building2, Siren, Inbox, Receipt, UserCog, Boxes, ArrowLeftRight, ClipboardCheck, Layers, Bot, RotateCcw, Vault, HandCoins, BellRing, Landmark, HeartHandshake, ListChecks, Lock, BookText, ShieldAlert, Undo2, Ticket, Image, Star
-} from 'lucide-react';
+, Globe } from 'lucide-react';
 
-export const NAV_LINKS = [
+/** Menu atas website. href = bagian di beranda; view = halaman tersendiri. */
+export const NAV_LINKS: { key: string; href?: string; view?: 'service' | 'promo' }[] = [
   { key: 'nav.home', href: '#home' },
   { key: 'nav.catalog', href: '#catalog' },
+  { key: 'nav.howto', href: '#cara-pesan' },
+  { key: 'nav.promo', view: 'promo' },
+  { key: 'nav.service', view: 'service' },
   { key: 'nav.sharia', href: '#syariah' },
-  { key: 'nav.partners', href: '#roles' },
-  { key: 'nav.contact', href: '#contact' },
+  { key: 'nav.contact', href: '#kontak' },
 ];
 
 export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
@@ -136,6 +139,7 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'banners', label: 'Banner Beranda', icon: React.createElement(Image) },
     { id: 'featured', label: 'Produk Unggulan', icon: React.createElement(Star) },
     { id: 'campaigns', label: 'Kampanye WA & Email', icon: React.createElement(Megaphone) },
+    { id: 'site-content', label: 'Konten Website', icon: React.createElement(Globe) },
   ],
 };
 

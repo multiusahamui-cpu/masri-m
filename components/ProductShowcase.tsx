@@ -7,7 +7,7 @@ import { cart } from '../lib/cart';
 import { useLocale } from '../lib/i18n';
 
 /** Katalog pilihan di halaman depan, diambil dari backend. */
-export const ProductShowcase: React.FC<{ onApply?: (p: ApplyPrefill) => void; onCheckout?: () => void }> = ({ onApply, onCheckout }) => {
+export const ProductShowcase: React.FC<{ onApply?: (p: ApplyPrefill) => void; onCheckout?: () => void; featuredOnly?: boolean; title?: string; lead?: string; sectionId?: string }> = ({ onApply, onCheckout, featuredOnly, title, lead, sectionId = 'catalog' }) => {
   const [openId, setOpenId] = useState<string | null>(null);
   const [ok, setOk] = useState(true);
   const { t } = useLocale();
@@ -18,13 +18,13 @@ export const ProductShowcase: React.FC<{ onApply?: (p: ApplyPrefill) => void; on
     return () => window.removeEventListener('masri:open-product', h);
   }, []);
   return (
-    <section id="catalog" className="py-20 bg-slate-50 dark:bg-slate-900 scroll-mt-28 transition-colors duration-300">
+    <section id={sectionId} className="py-20 bg-slate-50 dark:bg-slate-900 scroll-mt-28 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-10">
-          <h2 className="text-3xl md:text-4xl font-bold text-masri-dark dark:text-white mb-2">{t('catalog.title')}</h2>
-          <p className="text-slate-600 dark:text-slate-400">{t('catalog.lead')}</p>
+          <h2 className="text-3xl md:text-4xl font-bold text-masri-dark dark:text-white mb-2">{title ?? t('catalog.title')}</h2>
+          <p className="text-slate-600 dark:text-slate-400">{lead ?? t('catalog.lead')}</p>
         </div>
-        <CatalogGrid limit={8} onOpen={setOpenId} onLoaded={setOk} />
+        <CatalogGrid limit={featuredOnly ? 24 : 8} featuredOnly={featuredOnly} onOpen={setOpenId} onLoaded={setOk} />
         {!ok && <p className="text-center text-sm text-slate-500 mt-4">{t('catalog.error')}</p>}
       </div>
       {openId && <ProductDetailModal productId={openId} onClose={() => setOpenId(null)} action={onApply ? (p, o) => (
