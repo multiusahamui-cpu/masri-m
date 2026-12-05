@@ -12,8 +12,9 @@ import { writeAudit } from '../lib/audit.js';
  * Memakai tabel pemasok yang sama dengan faktur/hutang — mitra "active" otomatis menjadi pemasok aktif.
  */
 export const partnersRouter = Router();
-const READ = requireRole('biz-mgr', 'finance', 'warehouse', 'super-admin');
-const EDIT = requireRole('biz-mgr', 'finance');
+const READ = requireRole('biz-mgr', 'finance', 'admin', 'warehouse', 'super-admin');
+// System Admin ikut mengelola: produk baru sering datang dari pemasok/toko baru yang perlu dicatat sumbernya.
+const EDIT = requireRole('biz-mgr', 'finance', 'admin');
 
 export const PARTNER_TYPES = ['principal', 'distributor', 'wholesaler', 'retailer'] as const;
 export const PARTNER_STATUS = ['prospect', 'contacted', 'negotiating', 'active', 'rejected'] as const;

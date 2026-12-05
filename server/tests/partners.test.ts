@@ -31,6 +31,8 @@ test('Direktori mitra B2B: hak akses, status kerja sama, file tabel CSV', async 
   check(r.s === 200 && r.partners.some((x: any) => x.code === 'D-SKM-PDG') && r.partners[0].partnerType !== 'principal', 'BM melihat mitra Sumatera Barat (distributor di atas)');
   const ao = await login('ao.jkt@masri-m.local');
   check((await ao.get('/partners')).s === 403, 'AO tidak bisa melihat direktori mitra');
+  const adm = await login('sysadmin@masri-m.local');
+  check((await adm.get('/partners')).s === 200, 'System Admin melihat direktori mitra');
   const skm = r.partners.find((x: any) => x.code === 'D-SKM-PDG');
   r = await call('PATCH', `${B}/partners/${skm.id}`, { partnerStatus: 'negotiating', nextFollowUp: '2026-12-10', contactName: 'Bagian penjualan' }, { cookie: bm.cookie });
   check(r.s === 200 && r.partner.partnerStatus === 'negotiating' && !r.partner.isActive, 'status negosiasi, belum pemasok aktif');

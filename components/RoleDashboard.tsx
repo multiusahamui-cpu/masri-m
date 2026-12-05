@@ -118,7 +118,7 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, authUser, on
         if (role === 'finance' && activeMenu === 'payables') return <PayablesModule />;
         if (role === 'biz-mgr' && activeMenu === 'payables') return <PayablesModule readOnly />;
         if (role === 'finance' && activeMenu === 'bankrec') return <BankRecModule />;
-        if (activeMenu === 'partners' && ['biz-mgr', 'finance'].includes(role)) return <PartnerDirectory canEdit />;
+        if (activeMenu === 'partners' && ['biz-mgr', 'finance', 'admin'].includes(role)) return <PartnerDirectory canEdit />;
         if (role === 'biz-mgr' && activeMenu === 'wallet-kyc') return <WalletKycReview />;
         if (activeMenu === 'wallets' && ['biz-mgr', 'finance'].includes(role)) return <WalletList canFreeze={role === 'biz-mgr'} />;
         if ((role === 'finance' && activeMenu === 'claims') || (activeMenu === 'quarantine' && ['warehouse', 'branch-admin', 'branch-manager', 'biz-mgr'].includes(role))) return <QuarantineWorkspace key={role} currentUser={authUser} />;

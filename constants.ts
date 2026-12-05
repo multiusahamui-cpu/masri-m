@@ -44,6 +44,7 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'products', label: 'Produk', icon: React.createElement(Package) },
     { id: 'categories', label: 'Kategori Produk', icon: React.createElement(Layers) },
     { id: 'stock-overview', label: 'Posisi Stok', icon: React.createElement(Boxes) },
+    { id: 'partners', label: 'Mitra B2B & Distributor', icon: React.createElement(Handshake) },
   ],
   'biz-mgr': [
     { id: 'approval', label: 'Approval Kredit', icon: React.createElement(CheckSquare) },
