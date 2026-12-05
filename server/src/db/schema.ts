@@ -712,7 +712,7 @@ export const paymentStatus = pgEnum('payment_status', ['pending', 'paid', 'faile
 export const payments = pgTable('payments', {
   id: uuid('id').primaryKey().defaultRandom(),
   paymentNo: varchar('payment_no', { length: 24 }).notNull().unique(),
-  kind: varchar('kind', { length: 16 }).notNull(), // order | installment | down_payment
+  kind: varchar('kind', { length: 16 }).notNull(), // order | installment | down_payment | wallet_topup
   refId: uuid('ref_id').notNull(),                  // orders.id | credit_applications.id
   refNo: varchar('ref_no', { length: 24 }).notNull(),
   branchId: uuid('branch_id').notNull().references(() => branches.id),
@@ -720,9 +720,9 @@ export const payments = pgTable('payments', {
   tazirAmount: numeric('tazir_amount', { precision: 18, scale: 2, mode: 'number' }).notNull().default(0), // denda -> dana sosial
   ibraAmount: numeric('ibra_amount', { precision: 18, scale: 2, mode: 'number' }).notNull().default(0),   // potongan pelunasan dipercepat (bukan kas)
   shiftId: uuid('shift_id'),                                                                              // shift kasir (pembayaran tunai)
-  method: varchar('method', { length: 16 }).notNull(), // cash | transfer | va | qris
+  method: varchar('method', { length: 16 }).notNull(), // cash | transfer | va | qris | fpx | wallet
   status: paymentStatus('status').notNull().default('pending'),
-  channel: varchar('channel', { length: 16 }).notNull(), // gateway | cashier
+  channel: varchar('channel', { length: 16 }).notNull(), // gateway | cashier | wallet
   vaNumber: varchar('va_number', { length: 32 }),
   bank: varchar('bank', { length: 16 }),            // bank VA (bca, bni, bri, permata)
   qrString: text('qr_string'),                      // payload QRIS
@@ -743,6 +743,51 @@ export const paymentAllocations = pgTable('payment_allocations', {
   installmentId: uuid('installment_id').notNull().references(() => installments.id),
   amount: numeric('amount', { precision: 18, scale: 2, mode: 'number' }).notNull(),
 }, (t) => [primaryKey({ columns: [t.paymentId, t.installmentId] })]);
+
+// ---------------------------------------------------------------------------
+// Dompet Masri-M (tertutup: top-up via gateway, hanya untuk membayar transaksi Masri-M)
+// ---------------------------------------------------------------------------
+export const wallets = pgTable('wallets', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  walletNo: varchar('wallet_no', { length: 24 }).notNull().unique(),
+  customerId: uuid('customer_id').notNull().unique().references(() => customers.id),
+  status: varchar('status', { length: 12 }).notNull().default('active'), // active | frozen
+  balance: numeric('balance', { precision: 18, scale: 2, mode: 'number' }).notNull().default(0),
+  currency: varchar('currency', { length: 3 }).notNull().default('IDR'),
+  frozenReason: text('frozen_reason'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [check('wallets_balance_ck', sql`${t.balance} >= 0`)]);
+
+/** Buku besar dompet: setiap perubahan saldo tercatat (tidak pernah diubah/dihapus). */
+export const walletTransactions = pgTable('wallet_transactions', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  walletId: uuid('wallet_id').notNull().references(() => wallets.id),
+  type: varchar('type', { length: 16 }).notNull(),      // topup | payment | refund | adjustment
+  amount: numeric('amount', { precision: 18, scale: 2, mode: 'number' }).notNull(), // + masuk, - keluar
+  balanceAfter: numeric('balance_after', { precision: 18, scale: 2, mode: 'number' }).notNull(),
+  paymentId: uuid('payment_id').references(() => payments.id),
+  description: text('description').notNull(),
+  createdBy: uuid('created_by'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('wallet_tx_wallet_idx').on(t.walletId, t.createdAt), uniqueIndex('wallet_tx_payment_type_uq').on(t.paymentId, t.type)]);
+
+/** KYC dompet (terpisah dari KYC pembiayaan yang dilakukan AO). */
+export const walletKyc = pgTable('wallet_kyc', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  customerId: uuid('customer_id').notNull().references(() => customers.id),
+  status: varchar('status', { length: 12 }).notNull().default('draft'), // draft | submitted | approved | rejected
+  nik: varchar('nik', { length: 32 }),
+  fullName: text('full_name'),
+  birthDate: varchar('birth_date', { length: 10 }),
+  idPhotoKey: text('id_photo_key'),                     // foto KTP (bucket privat)
+  selfieKey: text('selfie_key'),                        // selfie memegang KTP (bucket privat)
+  submittedAt: timestamp('submitted_at', { withTimezone: true }),
+  reviewedBy: uuid('reviewed_by').references(() => users.id),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  rejectReason: text('reject_reason'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('wallet_kyc_customer_idx').on(t.customerId), index('wallet_kyc_status_idx').on(t.status, t.submittedAt)]);
 
 export type Shipment = typeof shipments.$inferSelect;
 export type Order = typeof orders.$inferSelect;

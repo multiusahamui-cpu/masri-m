@@ -34,7 +34,7 @@ export const wibDate = (d: Date = new Date()) => d.toLocaleDateString('sv-SE', {
 export const ACC = {
   CASH: '1101', BANK: '1102', GATEWAY: '1103', AR_MURABAHAH: '1201', DEFERRED_MARGIN: '1202', SUPPLIER_CLAIM: '1203', INVENTORY: '1301', IN_TRANSIT: '1302', QUARANTINE: '1303',
   VAT_IN: '1401', RAK: '1901',
-  AP: '2101', DP_MURABAHAH: '2201', ORDER_ADVANCE: '2202', IQALAH_PAYABLE: '2203', CHARITY: '2301', VAT_OUT: '2401',
+  AP: '2101', DP_MURABAHAH: '2201', ORDER_ADVANCE: '2202', IQALAH_PAYABLE: '2203', WALLET: '2204', CHARITY: '2301', VAT_OUT: '2401',
   CAPITAL: '3101', RETAINED: '3201',
   SALES: '4101', SALES_RETURN: '4102', MARGIN_INCOME: '4201', SHIPPING_INCOME: '4301', OTHER_INCOME: '4901',
   COGS: '5101', WARRANTY: '5102', INV_VARIANCE: '5103', CASH_VARIANCE: '5104', BANK_FEE: '6110',
@@ -62,6 +62,7 @@ const COA: [string, string, AccType, 'debit' | 'credit', string, string?][] = [
   ['2201', 'Uang Muka Murabahah', 'liability', 'credit', 'Kewajiban Lancar', 'Uang muka + ongkir yang diterima saat akad, sebelum barang diserahkan'],
   ['2202', 'Uang Muka Penjualan Tunai', 'liability', 'credit', 'Kewajiban Lancar', 'Order tunai yang sudah dibayar tetapi barang belum dikirim / diambil'],
   ['2203', 'Hutang Pengembalian Dana Iqalah', 'liability', 'credit', 'Kewajiban Lancar', 'Dana nasabah yang wajib dikembalikan atas pembatalan akad (iqalah)'],
+  ['2204', 'Titipan Saldo Dompet Nasabah', 'liability', 'credit', 'Kewajiban Lancar', 'Saldo dompet Masri-M milik nasabah (top-up dikurangi pembayaran)'],
   ['2301', 'Dana Kebajikan (Ta\'zir)', 'liability', 'credit', 'Dana Kebajikan', 'Denda keterlambatan — wajib disalurkan untuk kegiatan sosial, bukan pendapatan'],
   ['2401', 'Pajak Keluaran (PPN / SST)', 'liability', 'credit', 'Kewajiban Pajak'],
   ['3101', 'Modal Disetor', 'equity', 'credit', 'Ekuitas'],
@@ -96,7 +97,8 @@ export async function ensureCoa(tx: Db = db) {
   coaReady = true;
 }
 
-export const cashAccount = (method: string) => (method === 'cash' ? ACC.CASH : method === 'transfer' ? ACC.BANK : ACC.GATEWAY);
+/** Akun penerimaan per metode. Bayar dari dompet = mengurangi titipan saldo nasabah (bukan kas masuk). */
+export const cashAccount = (method: string) => (method === 'cash' ? ACC.CASH : method === 'transfer' ? ACC.BANK : method === 'wallet' ? ACC.WALLET : ACC.GATEWAY);
 
 // ---------------------------------------------------------------------------
 // Penulisan jurnal
@@ -315,6 +317,12 @@ async function postPayment(tx: Db, id: string) {
     return writeEntry(tx, { ...base, memo: `Pembayaran order tunai ${p.refNo} (${via}) — uang muka sampai barang dikirim`, lines: [
       { account: cash, branchId: p.branchId, debit: p.amount },
       { account: ACC.ORDER_ADVANCE, branchId: p.branchId, credit: p.amount, subType: 'order', subId: p.refId },
+    ] });
+  }
+  if (p.kind === 'wallet_topup') {
+    return writeEntry(tx, { ...base, memo: `Top-up dompet ${p.refNo} (${via})`, lines: [
+      { account: cash, branchId: p.branchId, debit: p.amount },
+      { account: ACC.WALLET, branchId: p.branchId, credit: p.amount, subType: 'wallet', subId: p.refId },
     ] });
   }
   const sub = { subType: 'credit', subId: p.refId };

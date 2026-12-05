@@ -127,6 +127,8 @@ publicShopRouter.get('/public/credit-applications/position', async (req, res) =>
 publicShopRouter.post('/public/credit-applications/pay', async (req, res) => {
   const b = parseBody(z.object({ appNo: z.string().trim().min(5), phone: z.string().trim().min(7), amount: z.number().positive().default(1), method: z.enum(['va', 'qris', 'fpx']),
     includeTazir: z.boolean().default(false), settlement: z.boolean().default(false), bank: z.enum(['bca', 'bni', 'bri', 'permata']).nullish() }), req.body);
+  // Pelunasan dipercepat wajib verifikasi MFA -> hanya lewat Akun Saya (atau kasir cabang)
+  if (b.settlement) throw new HttpError(403, 'Pelunasan dipercepat dilakukan lewat Akun Saya (dengan verifikasi) atau di kasir cabang', { useAccount: true });
   const { a, name } = await findCredit(b.appNo, b.phone);
   const p = await createInstallmentCharge(a.id, b.amount, b.method, name, { includeTazir: b.includeTazir, settlement: b.settlement, bank: b.bank, phone: b.phone });
   res.status(201).json({ payment: { paymentNo: p.paymentNo, method: p.method, vaNumber: p.vaNumber, bank: p.bank, qrString: p.qrString, qrUrl: p.qrUrl, payUrl: p.payUrl, amount: p.amount + p.tazirAmount, installmentAmount: p.amount, tazirAmount: p.tazirAmount, ibraAmount: p.ibraAmount, expiresAt: p.expiresAt } });

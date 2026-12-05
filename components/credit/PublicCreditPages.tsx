@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { StepUpCancelled, useStepUp } from '../account/Security';
 import { ArrowLeft, CheckCircle, Search, Printer, BadgePercent } from 'lucide-react';
 import { printReceipt } from '../../lib/print';
 import { api, qs, ApiError } from '../../lib/api';
@@ -190,14 +191,20 @@ export const PayInstallment: React.FC<{ appNo: string; phone: string; currency: 
   const [bank, setBank] = useState('bca');
   const [includeTazir, setIncludeTazir] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Pelunasan dipercepat = aksi penting: hanya dari Akun Saya, dengan verifikasi MFA
+  const inAccount = payPath !== '/public/credit-applications/pay';
+  const { run, modal } = useStepUp();
   const create = async (settlement = false) => {
     setError(null);
-    try { await api.post(payPath, { appNo, phone, amount, method, bank: method === 'va' ? bank : null, settlement, includeTazir: includeTazir && p.tazirDue > 0 }); onPaid(); } catch (e) { setError((e as ApiError).message); }
+    const body = { appNo, phone, amount, method, bank: method === 'va' ? bank : null, settlement, includeTazir: includeTazir && p.tazirDue > 0 };
+    try { await (settlement && inAccount ? run('settlement', (h) => api.post(payPath, body, h)) : api.post(payPath, body)); onPaid(); }
+    catch (e) { if (!(e instanceof StepUpCancelled)) setError((e as ApiError).message); }
   };
   const s = pos.settlement;
   const pending = pos.pendingPayments[0];
   return (
     <div className="p-4 rounded-xl border border-masri-primary/40 space-y-3">
+      {modal}
       <div className="grid grid-cols-3 gap-3 text-sm">
         <Box k={t('pay.outstanding')} v={money(p.outstanding, currency)} />
         <Box k={p.next ? t('pay.nextN', { n: p.next.seq, date: p.next.dueDate }) : t('pay.next')} v={p.next ? money(p.next.amount, currency) : '—'} />
@@ -225,7 +232,8 @@ export const PayInstallment: React.FC<{ appNo: string; phone: string; currency: 
         {s && s.ibra > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-sm">
             <span><b>{t('pay.settleNow', { amount: money(s.payable, currency) })}</b> — {t('pay.settleSave', { amount: money(s.ibra, currency), pct: s.ibraPct })}</span>
-            <button className={btnSecondary} onClick={() => create(true)}><BadgePercent className="w-4 h-4" />{t('pay.settleButton')}</button>
+            {inAccount ? <button className={btnSecondary} onClick={() => create(true)}><BadgePercent className="w-4 h-4" />{t('pay.settleButton')}</button>
+              : <span className="text-xs text-slate-600 dark:text-slate-300">{t('pay.settleAccount')}</span>}
           </div>
         )}
       </>)}

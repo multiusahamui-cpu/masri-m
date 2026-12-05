@@ -18,7 +18,8 @@ export const CUSTOMER_COOKIE = 'masri_customer';
 const OTP_TTL_MIN = 5;
 const MAX_ATTEMPTS = 5;
 
-export interface CustomerSession { id: string; phone: string; sv?: number }
+/** mfaAt = detik epoch saat sesi dibuat dengan kode (OTP/MFA) — untuk 'recent authentication'. */
+export interface CustomerSession { id: string; phone: string; sv?: number; mfaAt?: number }
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express { interface Request { customer?: CustomerSession } }
@@ -89,8 +90,8 @@ export async function verifyOtp(raw: string, code: string, country = 'ID', lang?
 }
 
 const SESSION_DAYS = Number(process.env.CUSTOMER_SESSION_DAYS) || 30;
-export function setCustomerCookie(res: Response, s: CustomerSession) {
-  const token = jwt.sign({ sub: s.id, ph: s.phone, typ: 'customer', sv: s.sv ?? 0 }, env.JWT_SECRET, { expiresIn: `${SESSION_DAYS}d`, audience: 'customer', algorithm: 'HS256' });
+export function setCustomerCookie(res: Response, s: CustomerSession, opts: { mfa?: boolean } = {}) {
+  const token = jwt.sign({ sub: s.id, ph: s.phone, typ: 'customer', sv: s.sv ?? 0, ...(opts.mfa ? { mfa: Math.floor(Date.now() / 1000) } : {}) }, env.JWT_SECRET, { expiresIn: `${SESSION_DAYS}d`, audience: 'customer', algorithm: 'HS256' });
   res.cookie(CUSTOMER_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: SESSION_DAYS * 86400_000, path: '/' });
 }
 export const clearCustomerCookie = (res: Response) => res.clearCookie(CUSTOMER_COOKIE, { path: '/' });
@@ -99,9 +100,9 @@ export function readCustomer(req: Request): CustomerSession | null {
   const t = req.cookies?.[CUSTOMER_COOKIE];
   if (!t) return null;
   try {
-    const d = jwt.verify(t, env.JWT_SECRET, { audience: 'customer', algorithms: ['HS256'] }) as { sub: string; ph: string; typ: string; sv?: number };
+    const d = jwt.verify(t, env.JWT_SECRET, { audience: 'customer', algorithms: ['HS256'] }) as { sub: string; ph: string; typ: string; sv?: number; mfa?: number };
     // Sesi lama menyimpan format 08…; ubah ke E.164
-    return d.typ === 'customer' ? { id: d.sub, phone: d.ph.startsWith('0') ? e164(d.ph, 'ID') : d.ph, sv: d.sv ?? 0 } : null;
+    return d.typ === 'customer' ? { id: d.sub, phone: d.ph.startsWith('0') ? e164(d.ph, 'ID') : d.ph, sv: d.sv ?? 0, mfaAt: d.mfa } : null;
   } catch { return null; }
 }
 

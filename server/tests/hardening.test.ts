@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { hashPassword } from '../src/lib/security.js';
-import { activeCredit, api, call, ensureShift, login, P, pool, pub, q1, startApp, startFakes, waCode } from './helpers.js';
+import { activeCredit, api, call, customerLogin, ensureShift, login, P, pool, pub, q1, startApp, startFakes, waCode } from './helpers.js';
 
 /** Hardening: pengambilalihan akun, kunci login, sesi, OTP paralel, race condition, isolasi cabang, constraint DB. */
 const check = (c: unknown, m: string) => expect(c, m).toBeTruthy();
@@ -23,7 +23,17 @@ test('NIK nasabah lain tidak bisa dipakai untuk mengganti nomor HP (pengambilali
   const victim = await q1(`select c.id, c.nik, c.phone, c.full_name, c.branch_id from customers c where c.nik is not null and c.phone like '+62%' order by c.created_at limit 1`);
   const prod = await q1(`select p.id from products p join product_prices pp on pp.product_id=p.id and pp.country_code='ID' where p.status='active' limit 1`);
   const br = await q1(`select id from branches where code='JKT01'`);
-  r = await pub('POST', '/public/credit-applications', {
+  // Tanpa login: ditolak (pengajuan online wajib Akun Saya + MFA)
+  r = await pub('POST', '/public/credit-applications', { customer: { fullName: 'Penyerang', phone: '081299998888' } });
+  check(r.s === 401 && r.details?.loginRequired, 'pengajuan tanpa login ditolak');
+  const attacker = await customerLogin(fakes, '081299998888');
+  const prod0 = await q1(`select p.id from products p join product_prices pp on pp.product_id=p.id and pp.country_code='ID' where p.status='active' limit 1`);
+  const br0 = await q1(`select id from branches where code='JKT01'`);
+  r = await attacker.post('/public/credit-applications', {
+    customer: { fullName: 'Penyerang', phone: '081299997777', nik: '3273019999990777', birthDate: '1990-01-01', city: 'Jakarta', address: 'Jl. Palsu 1', occupation: 'Lainnya', monthlyIncome: 9_000_000, maritalStatus: 'single', dependents: 0 },
+    branchId: br0.id, productId: prod0.id, qty: 1, tenor: 12, dpPct: 20, consent: true });
+  check(r.s === 403, 'tidak bisa mengajukan dengan nomor HP orang lain');
+  r = await attacker.post('/public/credit-applications', {
     customer: { fullName: 'Penyerang', phone: '081299998888', nik: victim.nik, birthDate: '1990-01-01', city: 'Jakarta', address: 'Jl. Palsu 1', occupation: 'Lainnya', monthlyIncome: 9_000_000, maritalStatus: 'single', dependents: 0 },
     branchId: br.id, productId: prod.id, qty: 1, tenor: 12, dpPct: 20, consent: true });
   check(r.s === 409, `pengajuan dengan NIK orang lain + HP berbeda ditolak (${r.s} ${r.error})`);

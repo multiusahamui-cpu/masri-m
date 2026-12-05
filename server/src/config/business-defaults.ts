@@ -187,6 +187,23 @@ export const CONFIG_DEFINITIONS: ConfigDefinition[] = [
   },
   // ----- Notifikasi nasabah -----
   {
+    key: 'finance.wallet_enabled', category: 'finance', label: 'Dompet Masri-M Aktif',
+    description: 'Nasabah ber-KYC dompet dapat top-up dan membayar pesanan/angsuran dari saldo (dompet tertutup, hanya untuk transaksi Masri-M).',
+    valueType: 'boolean', defaultValue: true,
+  },
+  {
+    key: 'finance.wallet_max_balance', category: 'finance', label: 'Saldo Maksimum Dompet',
+    description: 'Batas saldo dompet nasabah ber-KYC (rujukan batas uang elektronik terdaftar Bank Indonesia).', valueType: 'money', defaultValue: 20_000_000, min: 0,
+  },
+  {
+    key: 'finance.wallet_monthly_topup_limit', category: 'finance', label: 'Batas Top-up Dompet per Bulan',
+    description: 'Total top-up (termasuk yang menunggu pembayaran) per nasabah per bulan kalender.', valueType: 'money', defaultValue: 40_000_000, min: 0,
+  },
+  {
+    key: 'finance.wallet_min_topup', category: 'finance', label: 'Top-up Minimum',
+    description: 'Nominal top-up terkecil per transaksi.', valueType: 'money', defaultValue: 10_000, min: 1_000,
+  },
+  {
     key: 'notify.whatsapp_enabled', category: 'notify', label: 'Kirim Notifikasi WhatsApp',
     description: 'Konfirmasi pesanan, pembayaran, pengiriman, kode pengambilan, status pembiayaan & pengingat angsuran. Provider diatur di server (.env).',
     valueType: 'boolean', defaultValue: true,

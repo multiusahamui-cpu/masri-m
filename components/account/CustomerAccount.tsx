@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { User, FileSignature, ShoppingBag, LogOut, Printer, CalendarClock, AlertTriangle, CheckCircle2, ChevronRight, PlusCircle, ShieldCheck } from 'lucide-react';
+import { User, FileSignature, ShoppingBag, LogOut, Printer, CalendarClock, AlertTriangle, CheckCircle2, ChevronRight, PlusCircle, ShieldCheck, Wallet } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import { printContract, printFrom } from '../../lib/print';
 import { customerSession, useCustomer } from '../../lib/customer';
@@ -10,6 +10,7 @@ import { DpDueBox, DpDueInfo, PayInstallment, Position, ScheduleTable, useStepLa
 import { CustomerLogin } from './CustomerLogin';
 import { CreatePasswordPanel, SecuritySettings } from './Security';
 import { AvatarEditor, ProfileDetails } from './Profile';
+import { WalletPayBox, WalletTab } from './Wallet';
 
 interface CreditRow { id: string; appNo: string; contractNo: string | null; status: string; statusLabel: string; product: string; branch: string; currency: string; monthly: number | null; tenor: number | null; createdAt: string; dpDue: DpDueInfo | null;
   position: { outstanding: number; overdueAmount: number; dpd: number; tazirDue: number; paidCount: number; next: { seq: number; dueDate: string; amount: number } | null } | null }
@@ -22,7 +23,7 @@ interface CreditDetail extends Position {
   timeline: { status: string; label: string; at: string }[];
   installments: { seq: number; dueDate: string; amount: number; paidAmount: number; status: string }[];
 }
-type Tab = 'home' | 'credits' | 'orders' | 'profile' | 'security';
+type Tab = 'home' | 'credits' | 'orders' | 'wallet' | 'profile' | 'security';
 const ACTIVE = ['submitted', 'assigned', 'branch_review', 'hq_review', 'approved', 'contracted', 'active'];
 
 /** Akun Saya: ringkasan, pembiayaan, pesanan, profil. */
@@ -54,7 +55,7 @@ export const CustomerAccount: React.FC<{ onBack: () => void; onApply: () => void
   );
 
   const p = me.profile;
-  const tabs: [Tab, string, React.ReactNode][] = [['home', t('acct.tab.home'), <User key="h" className="w-4 h-4" />], ['credits', t('acct.tab.credits'), <FileSignature key="c" className="w-4 h-4" />], ['orders', t('acct.tab.orders'), <ShoppingBag key="o" className="w-4 h-4" />], ['profile', t('acct.tab.profile'), <User key="p" className="w-4 h-4" />], ['security', t('acct.tab.security'), <ShieldCheck key="s" className="w-4 h-4" />]];
+  const tabs: [Tab, string, React.ReactNode][] = [['home', t('acct.tab.home'), <User key="h" className="w-4 h-4" />], ['credits', t('acct.tab.credits'), <FileSignature key="c" className="w-4 h-4" />], ['orders', t('acct.tab.orders'), <ShoppingBag key="o" className="w-4 h-4" />], ['wallet', t('acct.tab.wallet'), <Wallet key="w" className="w-4 h-4" />], ['profile', t('acct.tab.profile'), <User key="p" className="w-4 h-4" />], ['security', t('acct.tab.security'), <ShieldCheck key="s" className="w-4 h-4" />]];
   const activeCredits = credits?.filter((c) => c.status === 'active') ?? [];
   const pendingOrders = orders?.filter((o) => o.status === 'awaiting_payment') ?? [];
 
@@ -109,6 +110,7 @@ export const CustomerAccount: React.FC<{ onBack: () => void; onApply: () => void
         ))}
 
         {tab === 'profile' && <ProfileForm me={me} />}
+        {tab === 'wallet' && <WalletTab onGoSecurity={() => setTab('security')} />}
         {tab === 'security' && <SecuritySettings />}
       </div>
     </Shell>
@@ -177,6 +179,7 @@ const CreditPanel: React.FC<{ id: string; phone: string; onBack: () => void }> =
       )}
       {d.dpDue && <DpDueBox dp={d.dpDue} currency={cur} contractNo={c.contractNo} onPaid={load}
         onPay={async (method, bank) => { await api.post(`/customer/credits/${c.id}/pay-dp`, { method, bank }); await load(); }} />}
+      {d.position && c.status === 'active' && <WalletPayBox target={{ kind: 'installment', creditId: c.id }} defaultAmount={d.position.overdueAmount || d.position.next?.amount || 0} currency={cur} onPaid={load} />}
       {d.position && c.status === 'active' && <PayInstallment appNo={c.appNo} phone={phone} currency={cur} pos={d} onPaid={load} payPath={`/customer/credits/${c.id}/pay`} />}
       {d.shipment && <ShipmentPublicView s={d.shipment} />}
       {!!d.receipts?.length && (
@@ -202,6 +205,7 @@ const OrderCard: React.FC<{ o: OrderRow; onChanged: () => void }> = ({ o, onChan
     <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
       <div className="flex flex-wrap justify-between gap-2"><p className="font-semibold">{o.orderNo} <span className="text-sm font-normal text-slate-500">· {formatDateTime(o.createdAt)}</span></p><p className="text-sm font-semibold text-masri-dark dark:text-emerald-200">{statusLabel}</p></div>
       <p className="text-sm text-slate-600 dark:text-slate-300">{o.items.map((i) => `${i.name} × ${i.qty}`).join(', ')} · <b>{formatMoney(o.total, o.currency)}</b></p>
+      {o.status === 'awaiting_payment' && <WalletPayBox target={{ kind: 'order', orderId: o.id }} defaultAmount={o.total} currency={o.currency} onPaid={onChanged} />}
       {o.status === 'awaiting_payment' && <PaymentBox payment={pending ?? null} total={o.total} currency={o.currency} expiresAt={o.expiresAt} onPaid={onChanged} />}
       {o.shipment && <ShipmentPublicView s={o.shipment} />}
       <div className="flex flex-wrap gap-2">{o.payments.filter((p) => p.status === 'paid').map((p) => (

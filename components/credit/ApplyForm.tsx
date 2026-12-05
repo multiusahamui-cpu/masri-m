@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { customerSession } from '../../lib/customer';
+import { useCustomer } from '../../lib/customer';
+import { CustomerLogin } from '../account/CustomerLogin';
+import { StepUpCancelled, useStepUp } from '../account/Security';
 import { Search, ImageOff } from 'lucide-react';
 import { api, qs, ApiError } from '../../lib/api';
 import { CatalogProduct, InstallmentOption } from '../../types';
@@ -45,18 +47,22 @@ export const ApplyForm: React.FC<Props> = ({ mode, fixedBranch, prefill, onSubmi
   const tr = L.t;
 
   const [prefilled, setPrefilled] = useState(false);
+  // Pengajuan online wajib masuk Akun Saya (verifikasi nomor HP) + MFA; nomor HP = nomor akun
+  const me = useCustomer();
+  const [loginOpen, setLoginOpen] = useState(false);
+  const { run: runStepUp, modal: stepUpModal } = useStepUp();
+  const needLogin = mode === 'public' && me === null;
   // Nasabah yang sudah masuk Akun Saya: isi otomatis dari data tersimpan
   useEffect(() => {
-    if (mode !== 'public') return;
-    customerSession.get().then((me) => {
-      if (!me) return;
+    if (mode !== 'public' || !me) return;
+    {
       const p = me.profile, k = me.kyc;
       setC((x) => ({ ...x, fullName: p.needsName ? x.fullName : p.fullName, phone: p.phone, email: p.email ?? '', city: p.city || '', address: p.address || '',
         nik: k.nik ?? '', birthDate: k.birthDate ?? '', maritalStatus: k.maritalStatus ?? x.maritalStatus, dependents: k.dependents != null ? String(k.dependents) : x.dependents,
         occupation: k.occupation ?? '', employer: k.employer ?? '', monthlyIncome: k.monthlyIncome != null ? String(k.monthlyIncome) : '' }));
       setPrefilled(true);
-    }).catch(() => undefined);
-  }, [mode]);
+    }
+  }, [mode, me]);
   useEffect(() => { if (!fixedBranch) { setBranchId(''); api.get<{ branches: { id: string; name: string; city: string }[] }>(`/catalog/branches?country=${country}`).then((r) => setBranches(r.branches)).catch(() => undefined); } }, [fixedBranch, country]);
   useEffect(() => {
     if (!prefill?.productId) return;
@@ -100,18 +106,31 @@ export const ApplyForm: React.FC<Props> = ({ mode, fixedBranch, prefill, onSubmi
     };
     try {
       if (mode === 'public') {
-        const r = await api.post<{ appNo: string }>('/public/credit-applications', { ...body, consent, website });
+        if (!me) { setLoginOpen(true); return; }
+        const r = await runStepUp('credit-apply', (h) => api.post<{ appNo: string }>('/public/credit-applications', { ...body, consent, website }, h));
         cart.setPendingPromo(null);
         onSubmitted({ appNo: r.appNo });
       } else {
         const r = await api.post<{ application: { id: string; appNo: string } }>('/credit/applications', body);
         onSubmitted({ appNo: r.application.appNo, id: r.application.id });
       }
-    } catch (err) { setError((err as ApiError).message); } finally { setSaving(false); }
+    } catch (err) {
+      if (err instanceof StepUpCancelled) return;
+      if ((err as ApiError).status === 401) setLoginOpen(true);
+      setError((err as ApiError).message);
+    } finally { setSaving(false); }
   };
 
   return (
     <form onSubmit={submit} className="space-y-6">
+      {stepUpModal}
+      {loginOpen && <CustomerLogin onClose={() => setLoginOpen(false)} onDone={() => setLoginOpen(false)} />}
+      {needLogin && (
+        <div className="p-4 rounded-xl border border-masri-primary/40 bg-masri-light/40 dark:bg-emerald-900/10 flex flex-wrap items-center gap-3">
+          <p className="text-sm flex-1 min-w-[200px]">{tr('apply.loginFirst')}</p>
+          <button type="button" className={btnPrimary} onClick={() => setLoginOpen(true)}>{tr('nav.signin')}</button>
+        </div>
+      )}
       <ErrorBox message={error} onClose={() => setError(null)} />
       <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden" tabIndex={-1} autoComplete="off" />
 
@@ -164,7 +183,7 @@ export const ApplyForm: React.FC<Props> = ({ mode, fixedBranch, prefill, onSubmi
             <div><label className={labelCls}>{tr('apply.marital')}</label><select className={inputCls} value={c.maritalStatus} onChange={set('maritalStatus')}>{['single', 'married', 'widowed'].map((k) => <option key={k} value={k}>{tr(`apply.marital.${k}`)}</option>)}</select></div>
             <div><label className={labelCls}>{tr('apply.dependents')}</label><input type="number" min={0} className={inputCls} value={c.dependents} onChange={set('dependents')} /></div>
           </div>
-          <div><label className={labelCls}>{tr('common.phone')} <span className="font-normal text-slate-400">({ci.dial})</span></label><input required className={inputCls} value={c.phone} onChange={set('phone')} placeholder={ci.phoneHint} /></div>
+          <div><label className={labelCls}>{tr('common.phone')} <span className="font-normal text-slate-400">({ci.dial})</span></label><input required className={inputCls} value={c.phone} onChange={set('phone')} placeholder={ci.phoneHint} readOnly={mode === 'public' && !!me} title={mode === 'public' && me ? tr('apply.phoneLocked') : undefined} /></div>
           <div><label className={labelCls}>{tr('apply.email')}</label><input type="email" className={inputCls} value={c.email} onChange={set('email')} /></div>
           <div className="md:col-span-2"><label className={labelCls}>{tr('apply.address')}</label><input required className={inputCls} value={c.address} onChange={set('address')} /></div>
           <div><label className={labelCls}>{tr('apply.city')}</label><input required className={inputCls} value={c.city} onChange={set('city')} /></div>
@@ -205,7 +224,7 @@ export const ApplyForm: React.FC<Props> = ({ mode, fixedBranch, prefill, onSubmi
           <label htmlFor="apply-consent"><ConsentText textKey="apply.consent" /></label>
         </div>
       )}
-      <button type="submit" className={`${btnPrimary} w-full justify-center py-3`} disabled={saving || (mode === 'public' && !consent)}>{saving ? tr('common.sending') : tr('apply.submit')}</button>
+      <button type="submit" className={`${btnPrimary} w-full justify-center py-3`} disabled={saving || (mode === 'public' && (!consent || !me))}>{saving ? tr('common.sending') : tr('apply.submit')}</button>
     </form>
   );
 };

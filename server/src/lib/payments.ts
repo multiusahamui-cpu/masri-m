@@ -221,6 +221,9 @@ export const onOrderPaid = (fn: OrderPaidHook) => { orderPaid = fn; };
 let dpPaid: OrderPaidHook | null = null;
 /** Uang muka akad lunas (kasir / gateway) -> akad berlaku, pengiriman dibuat. Didaftarkan oleh lib/credit.ts. */
 export const onDownPaymentPaid = (fn: OrderPaidHook) => { dpPaid = fn; };
+let walletTopupPaid: OrderPaidHook | null = null;
+/** Top-up dompet lunas -> saldo bertambah. Didaftarkan oleh lib/wallet.ts. */
+export const onWalletTopupPaid = (fn: OrderPaidHook) => { walletTopupPaid = fn; };
 
 /** Konfirmasi pembayaran gateway (webhook / simulasi dev) atau verifikasi kasir. */
 export async function confirmPayment(paymentNo: string, actor: AuthUser | null, gatewayRef?: string, outerTx?: Tx) {
@@ -261,6 +264,11 @@ export async function confirmPayment(paymentNo: string, actor: AuthUser | null, 
       await allocateInstallments(tx, toAllocate, actor);
     }
     if (after.kind === 'order' && (await orderPaid?.(tx, after, actor)) === false) await flagPayment(tx, after, `pembayaran order ${after.refNo} diterima tetapi order sudah tidak menunggu pembayaran — proses pengembalian dana`);
+    if (after.kind === 'wallet_topup') {
+      if (!walletTopupPaid) throw new Error('Modul dompet belum dimuat');
+      await walletTopupPaid(tx, after, actor);
+      return after;
+    }
     if (after.kind === 'down_payment' && (await dpPaid?.(tx, after, actor)) === false) await flagPayment(tx, after, `uang muka ${after.refNo} diterima tetapi akad sudah dibayar / dibatalkan — proses pengembalian dana`);
     await notifyPaymentReceived(tx, after);
     return after;

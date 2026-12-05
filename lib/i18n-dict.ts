@@ -164,6 +164,23 @@ const id: Dict = {
   'prof.viewMap': 'lihat peta', 'prof.geoSaved': 'Lokasi tersimpan.',
   'prof.geoDenied': 'Izin lokasi ditolak atau sinyal GPS lemah. Aktifkan izin lokasi di browser lalu coba lagi.',
   'prof.geoUnsupported': 'Browser ini tidak mendukung lokasi.',
+  // Dompet
+  'acct.tab.wallet': 'Dompet', 'wal.title': 'Dompet Masri-M', 'wal.disabled': 'Dompet sedang tidak tersedia.',
+  'wal.intro': 'Simpan saldo untuk membayar pesanan & angsuran lebih cepat dengan PIN. Saldo maksimal {max}. Dompet hanya untuk transaksi Masri-M (tidak bisa ditarik tunai / transfer).',
+  'wal.kycTitle': 'Verifikasi identitas (KYC dompet)',
+  'wal.kycLead': 'Foto KTP asli & selfie sambil memegang KTP. Data diperiksa petugas Masri-M (1–2 hari kerja) dan disimpan privat. Terpisah dari verifikasi pembiayaan.',
+  'wal.photo.id': 'Foto KTP', 'wal.photo.idHint': 'KTP asli, seluruh sisi terlihat, tidak silau, tulisan terbaca.', 'wal.photo.selfie': 'Selfie memegang KTP',
+  'wal.photo.selfieHint': 'Wajah & KTP terlihat jelas dalam satu foto, tanpa kacamata hitam/masker.', 'wal.takePhoto': 'Ambil foto', 'wal.retake': 'Ulangi foto',
+  'wal.nameOnId': 'Nama sesuai KTP', 'wal.submitKyc': 'Ajukan aktivasi dompet', 'wal.kycReview': 'KYC dompet sedang diperiksa',
+  'wal.kycReviewLead': 'Diajukan {when}. Kami kabari lewat WhatsApp setelah selesai.',
+  'wal.kycRejected': 'Pengajuan sebelumnya belum disetujui: {reason}. Perbaiki lalu ajukan ulang.',
+  'wal.limits': 'Saldo maks. {max} · top-up bulan ini {used} dari {month}', 'wal.frozen': 'Dompet dibekukan: {reason}. Hubungi Helpdesk.',
+  'wal.needPin': 'Buat PIN transaksi dulu untuk membayar dari dompet:', 'wal.topup': 'Top-up saldo', 'wal.amount': 'Nominal', 'wal.method': 'Metode',
+  'wal.room': 'Bisa top-up hingga {room} (minimal {min}).', 'wal.createTopup': 'Buat tagihan top-up', 'wal.history': 'Riwayat transaksi',
+  'wal.noHistory': 'Belum ada transaksi.', 'wal.payWith': 'Bayar dari dompet (saldo {balance})', 'wal.payNow': 'Bayar dengan dompet',
+  'wal.notEnough': 'Saldo tidak cukup — top-up dulu di tab Dompet.', 'wal.confirmPay': 'Bayar {amount}',
+  // Pengajuan & pelunasan wajib MFA
+  'apply.loginFirst': 'Pengajuan online memerlukan Akun Saya: masuk / daftar dengan nomor HP Anda (kode WhatsApp). Data Anda terisi otomatis.', 'apply.phoneLocked': 'Nomor HP mengikuti Akun Saya yang sedang masuk', 'pay.settleAccount': 'Pelunasan dipercepat: masuk ke Akun Saya (dengan verifikasi) atau datang ke kasir cabang.',
 };
 
 const ms: Dict = {
@@ -324,6 +341,23 @@ const ms: Dict = {
   'prof.viewMap': 'lihat peta', 'prof.geoSaved': 'Lokasi disimpan.',
   'prof.geoDenied': 'Kebenaran lokasi ditolak atau isyarat GPS lemah. Benarkan lokasi dalam pelayar lalu cuba lagi.',
   'prof.geoUnsupported': 'Pelayar ini tidak menyokong lokasi.',
+  // Dompet
+  'acct.tab.wallet': 'Dompet', 'wal.title': 'Dompet Masri-M', 'wal.disabled': 'Dompet tidak tersedia buat masa ini.',
+  'wal.intro': 'Simpan baki untuk membayar pesanan & ansuran dengan lebih pantas menggunakan PIN. Baki maksimum {max}. Dompet hanya untuk transaksi Masri-M (tidak boleh dikeluarkan tunai / dipindahkan).',
+  'wal.kycTitle': 'Pengesahan identiti (KYC dompet)',
+  'wal.kycLead': 'Foto kad pengenalan asal & swafoto sambil memegang kad pengenalan. Disemak oleh kakitangan Masri-M (1–2 hari bekerja) dan disimpan secara peribadi.',
+  'wal.photo.id': 'Foto kad pengenalan', 'wal.photo.idHint': 'Kad asal, semua sisi kelihatan, tidak silau, tulisan boleh dibaca.',
+  'wal.photo.selfie': 'Swafoto memegang kad pengenalan', 'wal.photo.selfieHint': 'Wajah & kad jelas dalam satu foto, tanpa cermin mata hitam/pelitup.',
+  'wal.takePhoto': 'Ambil foto', 'wal.retake': 'Ambil semula', 'wal.nameOnId': 'Nama seperti dalam kad pengenalan', 'wal.submitKyc': 'Mohon pengaktifan dompet',
+  'wal.kycReview': 'KYC dompet sedang disemak', 'wal.kycReviewLead': 'Dihantar {when}. Kami akan maklumkan melalui WhatsApp.',
+  'wal.kycRejected': 'Permohonan sebelum ini belum diluluskan: {reason}. Betulkan lalu mohon semula.',
+  'wal.limits': 'Baki maks. {max} · tambah nilai bulan ini {used} daripada {month}', 'wal.frozen': 'Dompet dibekukan: {reason}. Hubungi Helpdesk.',
+  'wal.needPin': 'Cipta PIN transaksi dahulu untuk membayar dari dompet:', 'wal.topup': 'Tambah nilai', 'wal.amount': 'Jumlah', 'wal.method': 'Kaedah',
+  'wal.room': 'Boleh tambah nilai sehingga {room} (minimum {min}).', 'wal.createTopup': 'Cipta bil tambah nilai', 'wal.history': 'Sejarah transaksi',
+  'wal.noHistory': 'Belum ada transaksi.', 'wal.payWith': 'Bayar dari dompet (baki {balance})', 'wal.payNow': 'Bayar dengan dompet',
+  'wal.notEnough': 'Baki tidak mencukupi — tambah nilai dahulu di tab Dompet.', 'wal.confirmPay': 'Bayar {amount}',
+  // Pengajuan & pelunasan wajib MFA
+  'apply.loginFirst': 'Permohonan dalam talian memerlukan Akaun Saya: log masuk / daftar dengan nombor telefon anda (kod WhatsApp). Maklumat anda diisi secara automatik.', 'apply.phoneLocked': 'Nombor telefon mengikut Akaun Saya yang sedang log masuk', 'pay.settleAccount': 'Penyelesaian awal: log masuk ke Akaun Saya (dengan pengesahan) atau datang ke kaunter cawangan.',
 };
 
 const en: Dict = {
@@ -482,6 +516,23 @@ const en: Dict = {
   'prof.useLocation': 'Use my current location', 'prof.updateLocation': 'Update location', 'prof.removeLocation': 'Remove location', 'prof.viewMap': 'view map',
   'prof.geoSaved': 'Location saved.', 'prof.geoDenied': 'Location permission denied or weak GPS signal. Allow location in your browser and try again.',
   'prof.geoUnsupported': 'This browser does not support location.',
+  // Dompet
+  'acct.tab.wallet': 'Wallet', 'wal.title': 'Masri-M Wallet', 'wal.disabled': 'The wallet is currently unavailable.',
+  'wal.intro': 'Keep a balance to pay orders & instalments faster with your PIN. Maximum balance {max}. The wallet is only for Masri-M transactions (no cash-out / transfers).',
+  'wal.kycTitle': 'Identity verification (wallet KYC)',
+  'wal.kycLead': 'A photo of your original ID card & a selfie holding it. Reviewed by Masri-M staff (1–2 working days) and stored privately. Separate from financing verification.',
+  'wal.photo.id': 'ID card photo', 'wal.photo.idHint': 'Original card, all edges visible, no glare, text readable.',
+  'wal.photo.selfie': 'Selfie holding your ID', 'wal.photo.selfieHint': 'Face & card clearly visible in one photo, no sunglasses/mask.',
+  'wal.takePhoto': 'Take photo', 'wal.retake': 'Retake', 'wal.nameOnId': 'Name on ID card', 'wal.submitKyc': 'Request wallet activation',
+  'wal.kycReview': 'Wallet KYC under review', 'wal.kycReviewLead': 'Submitted {when}. We will notify you on WhatsApp.',
+  'wal.kycRejected': 'Your previous request was not approved: {reason}. Please fix and resubmit.',
+  'wal.limits': 'Max balance {max} · top-ups this month {used} of {month}', 'wal.frozen': 'Wallet frozen: {reason}. Please contact Helpdesk.',
+  'wal.needPin': 'Create a transaction PIN first to pay from your wallet:', 'wal.topup': 'Top up', 'wal.amount': 'Amount', 'wal.method': 'Method',
+  'wal.room': 'You can top up to {room} (minimum {min}).', 'wal.createTopup': 'Create top-up bill', 'wal.history': 'Transaction history',
+  'wal.noHistory': 'No transactions yet.', 'wal.payWith': 'Pay from wallet (balance {balance})', 'wal.payNow': 'Pay with wallet',
+  'wal.notEnough': 'Insufficient balance — top up first in the Wallet tab.', 'wal.confirmPay': 'Pay {amount}',
+  // Pengajuan & pelunasan wajib MFA
+  'apply.loginFirst': 'Online applications require My Account: sign in / sign up with your mobile number (WhatsApp code). Your details are filled in automatically.', 'apply.phoneLocked': 'Mobile number follows the My Account you are signed in to', 'pay.settleAccount': 'Early settlement: sign in to My Account (with verification) or visit a branch cashier.',
 };
 
 export const DICT: Record<'id' | 'ms' | 'en', Dict> = { id, ms, en };

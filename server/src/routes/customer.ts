@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { and, asc, desc, eq, inArray, or } from 'drizzle-orm';
 import { db } from '../db/client.js';
@@ -14,6 +14,7 @@ import { recordConsent } from '../lib/consent.js';
 import { setMarketingOptIn } from '../lib/promo.js';
 import { PUBLIC_STEPS, dpDueInfo, publicLabel } from './public-credit.js';
 import { reissueDownPayment } from '../lib/credit.js';
+import { requireStepUp } from '../lib/customer-security.js';
 import { ORDER_STATUS, shipmentInfo } from './public-shop.js';
 
 /** Akun Saya (nasabah): login OTP WhatsApp, pesanan, pembiayaan, pembayaran, kwitansi, akad, profil. */
@@ -31,7 +32,7 @@ customerRouter.post('/customer/auth/verify', rateLimit('otp-verify', 20, 600), a
   // Akun yang sudah memakai password tidak bisa masuk hanya dengan OTP (gunakan password + MFA, atau Lupa password)
   if (s.hasPassword) throw new HttpError(409, 'Akun ini sudah memakai password. Masuk dengan No. HP + password, atau pilih Lupa password', { usePassword: true });
   await recordConsent(req, { subjectType: 'customer', subjectId: s.id, phone: `+${s.phone}`, documents: ['terms', 'privacy'], country: b.country });
-  setCustomerCookie(res, s);
+  setCustomerCookie(res, s, { mfa: true });
   res.json({ ok: true });
 });
 
@@ -181,7 +182,10 @@ auth.get('/credits/:id', async (req, res) => {
   });
 });
 
-auth.post('/credits/:id/pay', async (req, res) => {
+/** Pelunasan dipercepat = aksi penting: wajib verifikasi MFA (angsuran biasa tidak). */
+const settlementGuard: express.RequestHandler = (req, res, next) => (req.body?.settlement ? requireStepUp('settlement')(req, res, next) : next());
+
+auth.post('/credits/:id/pay', settlementGuard, async (req, res) => {
   const b = parseBody(z.object({ amount: z.number().positive().default(1), method: z.enum(['va', 'qris', 'fpx']), bank: z.enum(['bca', 'bni', 'bri', 'permata']).nullish(),
     includeTazir: z.boolean().default(false), settlement: z.boolean().default(false) }), req.body);
   const a = await myCredit(req.customer!.phone, z.uuid().parse(req.params.id));

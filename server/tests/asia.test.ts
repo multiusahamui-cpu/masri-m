@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { api, call, login, q1, startApp, startFakes } from './helpers.js';
+import { api, call, customerLogin, login, q1, startApp, startFakes } from './helpers.js';
 import { BillplzGateway } from '../src/lib/gateways.js';
 import { pollCourierUpdates } from '../src/lib/shipping.js';
 
@@ -98,7 +98,8 @@ test('Isolasi negara: tanpa transfer lintas negara, pembiayaan dalam mata uang l
   const wh = await login('wh@masri-m.local');
   let r = await wh.post('/inventory/transfers', { toBranchId: kul.id, items: [{ productId: prod.id, qty: 1 }] });
   check(r.s === 400 && /lintas negara/.test(r.error), `transfer ke KL ditolak: ${r.error}`);
-  r = await call('POST', `${B}/public/credit-applications`, {
+  const faiz = await customerLogin(fakes, '019-8765432', 'MY');
+  r = await faiz.post('/public/credit-applications', {
     customer: { fullName: 'Muhammad Faiz bin Ismail', phone: '019-8765432', nik: '900101-14-5678', birthDate: '1990-01-01', city: 'Kuala Lumpur', address: 'No. 3, Jalan Ampang, Kuala Lumpur',
       occupation: 'Jurutera', monthlyIncome: 7_500, maritalStatus: 'married', dependents: 1 },
     branchId: kul.id, productId: prod.id, qty: 1, tenor: 12, dpPct: 10, consent: true });

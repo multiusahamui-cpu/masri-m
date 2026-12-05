@@ -133,4 +133,39 @@ export async function waMessage(fakes: { wa: Array<Record<string, string>> }, ta
   throw new Error(`Tidak ada WhatsApp ke ${target}`);
 }
 /** Kode 6 digit (format *123456*) dari WhatsApp terakhir ke nomor ini. */
-export const waCode = async (fakes: { wa: Array<Record<string, string>> }, target: string, after = 0) => /\*(\d{6})\*/.exec(await waMessage(fakes, target, after))![1];
+/** Hanya kode masuk/verifikasi (bukan kode pengambilan barang yang formatnya sama). */
+const CODE_RE = /(?:kode (?:masuk|verifikasi)|kod (?:log masuk|pengesahan)|(?:sign-in|verification) code)[^*]*\*(\d{6})\*/i;
+export async function waCode(fakes: { wa: Array<Record<string, string>> }, target: string, after = 0): Promise<string> {
+  // Pesan lain (notifikasi pembayaran, dll.) bisa terkirim dalam batch yang sama: ambil pesan terakhir yang memuat kode
+  for (let i = 0; i < 50; i++) {
+    const m = fakes.wa.slice(after).filter((x) => x.target === target && CODE_RE.test(x.message)).pop();
+    if (m) return CODE_RE.exec(m.message)![1];
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`Tidak ada kode WhatsApp ke ${target}`);
+}
+
+/**
+ * Masuk Akun Saya lewat OTP WhatsApp (server Fonnte tiruan) -> klien dengan cookie sesi.
+ * Sesi yang baru dibuat dengan kode dianggap "baru terverifikasi" (cukup untuk pengajuan pembiayaan).
+ */
+export async function customerLogin(fakes: { wa: Array<Record<string, string>> }, raw: string, country = 'ID') {
+  const n = fakes.wa.length;
+  const r1 = await call('POST', `${base}/customer/auth/request-otp`, { phone: raw, country });
+  if (r1.s !== 200) throw new Error(`request-otp ${raw}: ${r1.s} ${r1.error}`);
+  const digits = (await q1<{ phone: string }>(`select phone from customer_otps order by created_at desc limit 1`)).phone;
+  const code = await waCode(fakes, digits, n);
+  const res = await fetch(`${base}/customer/auth/verify`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: raw, code, country }) });
+  if (!res.ok) throw new Error(`verify ${raw}: ${res.status}`);
+  const ck = res.headers.get('set-cookie')!.split(';')[0];
+  const go = (method: string, p: string, b?: unknown, h: Record<string, string> = {}) => call(method, base + p, b, { cookie: ck, ...h });
+  /** Lolos step-up MFA (kode WhatsApp) untuk satu aksi -> header X-Step-Up. */
+  const stepUp = async (action: string) => {
+    const m = fakes.wa.length;
+    const r = await go('POST', '/customer/security/step-up', { action });
+    const v = await go('POST', '/customer/security/step-up/verify', { mfaToken: r.mfaToken, action, code: await waCode(fakes, digits, m) });
+    if (v.s !== 200) throw new Error(`step-up ${action}: ${v.s} ${v.error}`);
+    return { 'x-step-up': v.stepUpToken as string };
+  };
+  return { ck, phone: digits, get: (p: string) => go('GET', p), post: (p: string, b?: unknown, h?: Record<string, string>) => go('POST', p, b ?? {}, h), stepUp };
+}

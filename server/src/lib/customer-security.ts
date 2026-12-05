@@ -185,8 +185,13 @@ export function readMfaToken(token: string, purpose: string): MfaClaims {
 export const signStepUp = (c: CustomerRow, action: string) =>
   jwt.sign({ sub: c.id, act: action, sv: c.sessionVersion }, env.JWT_SECRET, { expiresIn: '10m', audience: 'customer-stepup', algorithm: 'HS256' });
 
-export const requireStepUp = (action: string) => async (req: Request, _res: Response, next: NextFunction) => {
+/**
+ * Wajib lolos MFA untuk aksi ini (header X-Step-Up). recentAuthOk: sesi yang dibuat dengan kode (OTP/MFA) < 10 menit
+ * lalu dianggap cukup — dipakai untuk pengajuan pembiayaan agar nasabah baru tidak diminta dua kode berturut-turut.
+ */
+export const requireStepUp = (action: string, opts: { recentAuthOk?: boolean } = {}) => async (req: Request, _res: Response, next: NextFunction) => {
   const t = req.get('x-step-up');
+  if (!t && opts.recentAuthOk && req.customer?.mfaAt && Date.now() / 1000 - req.customer.mfaAt < 600) return next();
   if (!t) return next(new HttpError(428, 'Verifikasi diperlukan untuk aksi ini', { stepUp: action }));
   try {
     const d = jwt.verify(t, env.JWT_SECRET, { audience: 'customer-stepup', algorithms: ['HS256'] }) as { sub: string; act: string; sv: number };

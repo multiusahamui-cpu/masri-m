@@ -55,6 +55,8 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'payables', label: 'Hutang Pemasok', icon: React.createElement(Truck) },
     { id: 'marketing', label: 'Efektivitas Promosi', icon: React.createElement(Megaphone) },
     { id: 'team', label: 'Team Performance', icon: React.createElement(Users) },
+    { id: 'wallet-kyc', label: 'KYC Dompet', icon: React.createElement(ShieldCheck) },
+    { id: 'wallets', label: 'Dompet Nasabah', icon: React.createElement(Wallet) },
   ],
   // Cabang: Manager Cabang membawahi AO; keputusan kredit tetap di Business Manager Pusat.
   'branch-manager': [
@@ -125,6 +127,7 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'bankrec', label: 'Rekonsiliasi Bank', icon: React.createElement(Landmark) },
     { id: 'claims', label: 'Klaim Pemasok', icon: React.createElement(ShieldAlert) },
     { id: 'coa', label: 'Bagan Akun', icon: React.createElement(FileBarChart) },
+    { id: 'wallets', label: 'Dompet Nasabah', icon: React.createElement(Wallet) },
     { id: 'periods', label: 'Tutup Periode', icon: React.createElement(Lock) },
   ],
   marketing: [

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { assessTazir } from '../src/lib/payments.js';
-import { login, pool, pub, q1, startApp, startFakes } from './helpers.js';
+import { customerLogin, login, pool, pub, q1, startApp, startFakes } from './helpers.js';
 /** Nomor dokumen memakai YYMM bulan berjalan (WIB). */
 const YM = (() => { const d = new Date(Date.now() + 7 * 3600_000); return `${String(d.getUTCFullYear()).slice(2)}${String(d.getUTCMonth() + 1).padStart(2, '0')}`; })();
 
@@ -133,6 +133,11 @@ check(r.charge?.status === 'waived', "MC PYK membebaskan ta'zir");
 r = await pub('GET', `/public/credit-applications/position?appNo=APP-${YM}-00010&phone=${encodeURIComponent(a10.phone)}`);
 check(r.settlement?.payable > 0 && r.position.tazirDue === 0, `posisi publik: pelunasan ${r.settlement?.payable}, ibra ${r.settlement?.ibra}`);
 r = await pub('POST', '/public/credit-applications/pay', { appNo: `APP-${YM}-00010`, phone: a10.phone, method: 'va', settlement: true });
+check(r.s === 403 && r.details?.useAccount, 'pelunasan dipercepat dari halaman publik ditolak (wajib Akun Saya + MFA)');
+const nasabah10 = await customerLogin(fakes, a10.phone);
+r = await nasabah10.post(`/customer/credits/${a10.id}/pay`, { method: 'va', settlement: true });
+check(r.s === 428 && r.details?.stepUp === 'settlement', 'pelunasan di Akun Saya tanpa verifikasi: diminta MFA');
+r = await nasabah10.post(`/customer/credits/${a10.id}/pay`, { method: 'va', settlement: true }, await nasabah10.stepUp('settlement'));
 check(r.s === 201 && r.payment.ibraAmount > 0, `VA pelunasan ${r.payment?.paymentNo} ${r.payment?.amount}`);
 r = await pub('POST', `/dev/payments/${r.payment.paymentNo}/pay`);
 check((await q1(`select status from credit_applications where id=$1`, [a10.id])).status === 'paid_off', 'APP-10 lunas via VA pelunasan');

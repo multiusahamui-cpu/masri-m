@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { db } from '../db/client.js';
@@ -8,6 +8,8 @@ import { HttpError, parseBody } from '../lib/http.js';
 import { reissueDownPayment, submitApplication } from '../lib/credit.js';
 import { submitSchema } from './credit.js';
 import { phoneEq } from '../lib/region.js';
+import { normPhone, requireCustomer } from '../lib/customer-auth.js';
+import { requireStepUp } from '../lib/customer-security.js';
 
 /** Endpoint publik: pengajuan kredit dari website & cek status. */
 export const publicCreditRouter = Router();
@@ -19,11 +21,18 @@ publicCreditRouter.get('/catalog/branches', async (req, res) => {
   res.json({ branches: rows });
 });
 
-publicCreditRouter.post('/public/credit-applications', async (req, res) => {
+/**
+ * Pengajuan pembiayaan online: wajib masuk Akun Saya + verifikasi MFA (sesi yang baru dibuat dengan kode dianggap cukup),
+ * dan nomor HP pemohon harus nomor akun yang sedang masuk (tidak bisa mengajukan atas nama orang lain).
+ */
+const loginForApply: express.RequestHandler = (req, res, next) => requireCustomer(req, res, (e?: unknown) => next(e ? new HttpError(401, 'Masuk ke Akun Saya terlebih dahulu untuk mengajukan pembiayaan', { loginRequired: true }) : undefined));
+publicCreditRouter.post('/public/credit-applications', loginForApply, requireStepUp('credit-apply', { recentAuthOk: true }), async (req, res) => {
   // Honeypot sederhana anti-bot: kolom "website" harus kosong
   if (req.body?.website) throw new HttpError(400, 'Permintaan ditolak');
   const body = parseBody(submitSchema.extend({ consent: z.literal(true, 'Setujui syarat & ketentuan serta pemeriksaan data') }), req.body);
   const { consent: _c, ...input } = body;
+  const [br] = await db.select({ cc: branches.countryCode }).from(branches).where(eq(branches.id, input.branchId)).limit(1);
+  if (normPhone(input.customer.phone, br?.cc ?? 'ID') !== req.customer!.phone.replace(/\D/g, '')) throw new HttpError(403, 'Nomor HP pengajuan harus sama dengan nomor Akun Saya yang sedang masuk');
   const r = await submitApplication(null, input);
   await recordConsent(req, { subjectType: 'credit_application', subjectId: r.application.appNo, phone: input.customer.phone, documents: ['terms', 'privacy', 'credit_check'] });
   res.status(201).json({ appNo: r.application.appNo, terms: r.terms });

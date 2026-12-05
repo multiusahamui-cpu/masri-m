@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { parseAmount, parseDate, parseStatement } from '../src/lib/bankrec.js';
 import { unsubscribeToken } from '../src/lib/promo.js';
-import { call, login, pool, pub, q1, startApp, startFakes } from './helpers.js';
+import { call, customerLogin, login, pool, pub, q1, startApp, startFakes } from './helpers.js';
 import { activeCredit, ensureShift } from './helpers.js';
 
 /** Kelompok 2: hutang pemasok, rekonsiliasi bank, karantina & klaim, iqalah, pengiriman terpisah, promo & kampanye. */
@@ -253,7 +253,8 @@ test('PROMO: kode promo di checkout & pengajuan cicilan, batas per nasabah, bata
   r = await pub('POST', '/public/orders', order);
   check(r.s === 201, 'setelah batal, nasabah bisa memakai kode lagi');
   // Pembiayaan: potongan mengurangi harga barang sebelum akad
-  r = await pub('POST', '/public/credit-applications', {
+  const pemohon = await customerLogin(fakes, '081277779002');
+  r = await pemohon.post('/public/credit-applications', {
     customer: { fullName: 'Pemohon Promo', phone: '081277779002', nik: '3175012345670002', birthDate: '1990-01-01', city: 'Jakarta Timur', address: 'Jl. Pemuda 1', occupation: 'Karyawan', monthlyIncome: 15_000_000, maritalStatus: 'married', dependents: 1 },
     branchId: jkt.id, productId: p.id, qty: 1, tenor: 12, dpPct: 20, consent: true, promoCode: 'CICIL250', marketingOptIn: true });
   check(r.s === 201, `pengajuan dengan CICIL250 ${r.appNo ?? r.error}`);

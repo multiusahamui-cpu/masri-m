@@ -21,10 +21,10 @@ const r = customerSecurityRouter;
 const COUNTRY = z.enum(['ID', 'MY', 'BN']).default('ID');
 const code = z.string().trim().min(6).max(12);
 
-async function login(req: Request, res: Response, c: CustomerRow, trust: boolean) {
+async function login(req: Request, res: Response, c: CustomerRow, trust: boolean, viaCode = true) {
   const [after] = await db.update(customers).set({ failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() }).where(eq(customers.id, c.id)).returning();
   if (trust) await trustDevice(req, res, c.id);
-  setCustomerCookie(res, { id: c.id, phone: (c.phone ?? '').replace(/\D/g, ''), sv: after.sessionVersion });
+  setCustomerCookie(res, { id: c.id, phone: (c.phone ?? '').replace(/\D/g, ''), sv: after.sessionVersion }, { mfa: viaCode });
 }
 
 const challengeOut = (c: CustomerRow, ch: Awaited<ReturnType<typeof sendChallenge>>, purpose: string) =>
@@ -42,7 +42,7 @@ r.post('/customer/auth/login', rateLimit('cust-login', 10, 60, 'Terlalu banyak p
   if (c.lockedUntil && c.lockedUntil > new Date()) { await burnPasswordCheck(b.password); assertNotLocked(c); }
   if (!(await verifyPassword(b.password, c.passwordHash))) { await recordCustomerFailure(c); throw invalid; }
 
-  if (await isTrustedDevice(req, c.id)) { await login(req, res, c, false); res.json({ ok: true }); return; }
+  if (await isTrustedDevice(req, c.id)) { await login(req, res, c, false, false); res.json({ ok: true }); return; }
   const ch = await sendChallenge(c, 'login');
   res.json({ mfaRequired: true, ...challengeOut(c, ch, 'login') });
 });
