@@ -34,6 +34,7 @@ import { customerSecurityRouter } from './routes/customer-security.js';
 import { customerProfileRouter } from './routes/customer-profile.js';
 import { customerWalletRouter, walletAdminRouter } from './routes/wallet.js';
 import { publicSiteRouter, siteContentAdminRouter } from './routes/site.js';
+import { partnersRouter } from './routes/partners.js';
 import { accountingRouter } from './routes/accounting.js';
 import { payablesRouter } from './routes/payables.js';
 import { bankrecRouter } from './routes/bankrec.js';
@@ -109,7 +110,7 @@ export function createApp() {
   staff.use(branchesRouter, customersRouter, notificationsRouter, productsRouter);
   staff.use('/inventory', inventoryRouter);
   staff.use('/credit', creditRouter);
-  staff.use(shipmentsRouter, paymentsRouter, financeRouter, aftersalesRouter, filesRouter, accountingRouter, payablesRouter, bankrecRouter, operationsRouter, marketingRouter, walletAdminRouter, siteContentAdminRouter);
+  staff.use(shipmentsRouter, paymentsRouter, financeRouter, aftersalesRouter, filesRouter, accountingRouter, payablesRouter, bankrecRouter, operationsRouter, marketingRouter, walletAdminRouter, siteContentAdminRouter, partnersRouter);
   staff.use('/helpdesk', helpdeskRouter);
   app.use('/api', staff);
 

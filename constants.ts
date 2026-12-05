@@ -7,7 +7,7 @@ import {
   PackageCheck, Truck, ClipboardList, List, Map, Activity, CheckCircle, 
   PenTool, Calendar, Scale, Banknote, PlusCircle, MessageSquare, Book, 
   AlertTriangle, BookOpen, FileBarChart, Calculator, Megaphone, Tag, Mail,
-  Briefcase, Database, Store, Headset, HelpCircle, ShieldCheck, SlidersHorizontal, KeyRound, Building2, Siren, Inbox, Receipt, UserCog, Boxes, ArrowLeftRight, ClipboardCheck, Layers, Bot, RotateCcw, Vault, HandCoins, BellRing, Landmark, HeartHandshake, ListChecks, Lock, BookText, ShieldAlert, Undo2, Ticket, Image, Star
+  Briefcase, Database, Store, Headset, HelpCircle, ShieldCheck, SlidersHorizontal, KeyRound, Building2, Siren, Inbox, Receipt, UserCog, Boxes, ArrowLeftRight, ClipboardCheck, Layers, Bot, RotateCcw, Vault, HandCoins, BellRing, Landmark, HeartHandshake, ListChecks, Lock, BookText, ShieldAlert, Undo2, Ticket, Image, Star, Handshake
 , Globe } from 'lucide-react';
 
 /** Menu atas website. href = bagian di beranda; view = halaman tersendiri. */
@@ -58,6 +58,7 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'payables', label: 'Hutang Pemasok', icon: React.createElement(Truck) },
     { id: 'marketing', label: 'Efektivitas Promosi', icon: React.createElement(Megaphone) },
     { id: 'team', label: 'Team Performance', icon: React.createElement(Users) },
+    { id: 'partners', label: 'Mitra B2B & Distributor', icon: React.createElement(Handshake) },
     { id: 'wallet-kyc', label: 'KYC Dompet', icon: React.createElement(ShieldCheck) },
     { id: 'wallets', label: 'Dompet Nasabah', icon: React.createElement(Wallet) },
   ],
@@ -130,6 +131,7 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'bankrec', label: 'Rekonsiliasi Bank', icon: React.createElement(Landmark) },
     { id: 'claims', label: 'Klaim Pemasok', icon: React.createElement(ShieldAlert) },
     { id: 'coa', label: 'Bagan Akun', icon: React.createElement(FileBarChart) },
+    { id: 'partners', label: 'Mitra B2B & Distributor', icon: React.createElement(Handshake) },
     { id: 'wallets', label: 'Dompet Nasabah', icon: React.createElement(Wallet) },
     { id: 'periods', label: 'Tutup Periode', icon: React.createElement(Lock) },
   ],

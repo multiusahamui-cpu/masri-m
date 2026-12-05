@@ -1148,6 +1148,20 @@ export const suppliers = pgTable('suppliers', {
   accountName: text('account_name'),
   paymentTermsDays: integer('payment_terms_days').notNull().default(30),
   isActive: boolean('is_active').notNull().default(true),
+  // ----- Mitra B2B (direktori distributor & principal; pemasok yang sama dipakai faktur/hutang) -----
+  partnerType: varchar('partner_type', { length: 16 }).notNull().default('distributor'), // principal | distributor | wholesaler | retailer
+  brands: jsonb('brands').$type<string[]>().notNull().default([]),
+  region: text('region').notNull().default(''),          // wilayah layanan, mis. "Sumatera Barat"
+  city: text('city').notNull().default(''),
+  schemes: jsonb('schemes').$type<string[]>().notNull().default([]), // preorder | dropship | consignment | affiliate | stock
+  contactName: text('contact_name'),
+  whatsapp: varchar('whatsapp', { length: 32 }),
+  website: text('website'),
+  partnerStatus: varchar('partner_status', { length: 16 }).notNull().default('prospect'), // prospect | contacted | negotiating | active | rejected
+  nextFollowUp: varchar('next_follow_up', { length: 10 }), // YYYY-MM-DD
+  verified: boolean('verified').notNull().default(false), // data kontak sudah dicek dari sumber resmi / dihubungi
+  sourceUrl: text('source_url'),
+  notes: text('notes').notNull().default(''),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
