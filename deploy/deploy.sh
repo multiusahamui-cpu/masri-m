@@ -27,7 +27,7 @@ $COMPOSE up -d --remove-orphans
 
 echo "==> Cek kesehatan"
 for i in $(seq 1 30); do
-  if curl -fsS "https://$DOMAIN/api/health" > /dev/null 2>&1; then echo "Sehat. Versi $VERSION aktif."; docker image prune -f > /dev/null; exit 0; fi
+  if curl -fsS "https://$DOMAIN/api/health" > /dev/null 2>&1; then echo "Sehat. Versi $VERSION aktif."; docker image prune -f > /dev/null; docker builder prune -f --filter until=168h > /dev/null; exit 0; fi
   sleep 5
 done
 

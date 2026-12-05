@@ -25,7 +25,7 @@ Perbarui file ini setiap selesai satu tahap.
 
 ### #5 lanjutan (perlu akun / server nyata)
 - [ ] Jalankan `pnpm --filter masrim-server smoke` dengan akun sandbox Midtrans, Biteship, Fonnte (skrip & panduan siap: docs/SANDBOX.md)
-- [ ] Deploy pertama ke VPS & uji MinIO di server (driver S3 sudah lulus uji terhadap API S3)
+- [x] Deploy pertama ke VPS (staging VPS2, masrim.digitalcoop.id, 5 Des 2026) — file di Cloudflare R2, cadangan off-site terenkripsi + uji pemulihan lulus
 - [ ] Refund otomatis lewat API gateway; e-wallet (GoPay/ShopeePay/OVO); cetak label resi Biteship
 - [ ] Agregasi log terpusat (Loki/Grafana) bila server > 1
 - [ ] Template WhatsApp resmi (Meta WhatsApp Business API) bila volume besar
