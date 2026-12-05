@@ -104,13 +104,54 @@ export const IMPORT_PARTNERS: ImportPartner[] = [
   { code: 'P-COSMOS', name: 'PT Star Cosmos (Cosmos)', partnerType: 'principal', brands: ['Cosmos'], region: 'Nasional', city: 'Jakarta Barat',
     website: 'https://store.cosmos.id', schemes: ['preorder', 'affiliate'], verified: false, sourceUrl: 'https://store.cosmos.id/en/pages/history',
     notes: 'Produsen peralatan rumah tangga sejak 1976. Kontak kemitraan belum diverifikasi.' },
+  // ----- Toko online sumber data uji (5 Des 2026) — prospek DROPSHIP / pre-order. Identitas sesuai etalase toko. -----
+  { code: 'R-THOMAS-JBR', name: 'Thomas Electronics', partnerType: 'retailer', brands: ['Sharp'], region: 'Jawa Timur', city: 'Jember',
+    address: 'Jl. Gajah Mada No. 9, Jember (cabang: Jl. Raya Sudirman No. 72, Ambulu)', whatsapp: '+6281291882747',
+    website: 'https://www.tokopedia.com/thomaselektronik', schemes: ['dropship', 'preorder'], verified: false,
+    sourceUrl: 'https://www.tokopedia.com/thomaselektronik/sharp-led-tv-40-inch-lc-40sa5100i-wh',
+    notes: 'Sumber foto Sharp LC-40SA5100i (alamat & WA dari foto produk toko). Tanyakan harga dropship & garansi resmi 5 tahun.' },
+  { code: 'R-KIM-TKP', name: 'KIM Electronics (Tokopedia)', partnerType: 'retailer', brands: ['Sharp'], region: '', city: '',
+    website: 'https://www.tokopedia.com/kim-elektronik', schemes: ['dropship'], verified: false,
+    sourceUrl: 'https://www.tokopedia.com/kim-elektronik/sharp-led-lc-40sa5100i-full-hd-tv-40-inch-aquas-garansi-5-thn-resmi',
+    notes: 'Sumber harga Sharp LC-40SA5100I Rp5.246.985 (garansi resmi 5 tahun). Kota gudang belum tercatat.' },
+  { code: 'R-AQUA-OS', name: 'AQUA Elektronik Official Store (Tokopedia)', partnerType: 'retailer', brands: ['AQUA'], region: 'Nasional', city: '',
+    website: 'https://www.tokopedia.com/aquaelektronik', schemes: ['dropship', 'preorder'], verified: false,
+    sourceUrl: 'https://www.tokopedia.com/aquaelektronik/aqua-elektronik-aqr-dtm268cbp-me-kulkas-2-door-205l-turbo-cooling-matcha-1735546242928641541',
+    notes: 'Toko resmi merek AQUA. Sumber foto & harga kulkas AQR-DTM268CB (Rp3.610.000). Gratis ongkir ke banyak wilayah.' },
+  { code: 'R-RUPARUPA', name: 'ruparupa.com (PT Omni Digitama Internusa, Kawan Lama Group)', partnerType: 'retailer', brands: ['AQUA', 'LG', 'Sharp', 'Polytron'], region: 'Nasional', city: 'Jakarta Barat',
+    website: 'https://www.ruparupa.com', schemes: ['dropship', 'preorder'], verified: false,
+    sourceUrl: 'https://www.ruparupa.com/p/aqua-8-kg-mesin-cuci-top-loading-aqw-800f.html',
+    notes: 'Sumber foto & harga AQUA AQW-800F (Rp3.159.000). Jaringan toko fisik Informa/ACE; tanyakan program B2B/korporat.' },
+  { code: 'R-MIDEA-OS', name: 'Midea Official Store (Tokopedia)', partnerType: 'retailer', brands: ['Midea'], region: 'Nasional', city: '',
+    website: 'https://www.tokopedia.com/mideaofficial', schemes: ['dropship'], verified: false,
+    sourceUrl: 'https://www.tokopedia.com/mideaofficial/midea-mesin-cuci-2-tabung-twin-tub-kapasitas-8-kg-model-mt100w80',
+    notes: 'Toko resmi Midea. Sumber harga MT100W80 Rp1.449.000 (harga coret Rp3.499.000). Berat 20 kg dari spesifikasi Midea regional.' },
+  { code: 'R-MODERN-SMG', name: 'Modern Elektronik Semarang', partnerType: 'retailer', brands: ['Samsung'], region: 'Jawa Tengah', city: 'Semarang',
+    website: 'https://www.tokopedia.com/modernelektroniksemarang', schemes: ['dropship'], verified: false,
+    sourceUrl: 'https://www.tokopedia.com/modernelektroniksemarang/ww70t504dtt-se-mesin-cuci-front-loading-7kg-ecobubble-ai-steam-1729723041375620049',
+    notes: 'Sumber harga Samsung WW70T504DTT/SE Rp6.499.999. Pembanding: Dinomarket Rp5.839.000.' },
+  { code: 'R-LGAD-TKP', name: 'LG Authorized Dealer (Tokopedia)', partnerType: 'retailer', brands: ['LG'], region: 'Nasional', city: '',
+    website: 'https://www.tokopedia.com/lgauthorizeddealer', schemes: ['dropship', 'preorder'], verified: false,
+    sourceUrl: 'https://www.tokopedia.com/lgauthorizeddealer/mesin-cuci-lg-fb1209s5m-front-loading-9kg-6-motion-ai-dd-inverter-steam-nfc-middle-black-stainless-listrik-1731072525699679485',
+    notes: 'Dealer resmi LG. Sumber berat bersih & dimensi FB1209S5M (66 kg; 600×485×850 mm).' },
+  { code: 'R-ATLANTA-SMG', name: 'Atlanta Electronics', partnerType: 'retailer', brands: ['LG', 'Samsung', 'Sharp'], region: 'Jawa Tengah', city: 'Semarang',
+    website: 'https://atlantaelectronics.co.id', schemes: ['dropship'], verified: false,
+    sourceUrl: 'https://atlantaelectronics.co.id/detail-produk/detail_flashsale/tv-led-lg-32-inch-32lr600',
+    notes: 'Sumber berat & dimensi LG 32LR600BPSB (4,54 kg tanpa stand; 728×431×60 mm).' },
+  { code: 'R-ERABLUE', name: 'Erablue Indonesia', partnerType: 'retailer', brands: ['Cosmos', 'Midea', 'Sharp'], region: 'Nasional', city: 'Jakarta',
+    phone: '021-30200946', website: 'https://www.erablue.id', schemes: ['dropship'], verified: false,
+    sourceUrl: 'https://www.erablue.id/rice-cooker/rice-cooker-cosmos-crj-3306-18l',
+    notes: 'Sumber garansi Cosmos CRJ-3306 (12 bulan; harga Rp339.000). Call center 09:00–21:00.' },
+  { code: 'R-LANGITMAS', name: 'Langitmas Gemilang', partnerType: 'retailer', brands: ['Samsung'], region: '', city: '',
+    website: 'https://langitmas.com', schemes: ['dropship'], verified: false,
+    sourceUrl: 'https://langitmas.com/product/samsung-ac-inverter-wind-free-1%c2%bd-pk-ar13tyeaewknse/',
+    notes: 'Sumber garansi & berat Samsung AR13TYEAEWKNSE (suku cadang 1 th, kompresor 3 th). Harga jual memakai harga promo samsung.com Rp6.979.000.' },
 ];
 
 /**
- * Foto resmi dari situs merek (halaman produk / dukungan resmi), diunduh lalu disimpan di CDN Masri-M.
- * Belum ada: Sharp LC-40SA5100I (tidak ada di situs Sharp Indonesia) dan AQUA AQR-DTM268CB / AQW-800F
- * (AQUA tidak punya situs produk resmi) — jangan ambil foto toko lain (hak cipta penjual); minta dari distributor.
- * Pemakaian foto merek: konfirmasi izin ke principal/distributor saat menjalin kerja sama.
+ * Foto produk, diunduh lalu disimpan di CDN Masri-M. Utamakan situs resmi merek; untuk staging (keputusan pemilik
+ * 5 Des 2026) model yang tidak ada di situs resmi memakai foto toko online — WAJIB dicek cocok dengan nomor model,
+ * dan toko sumbernya dicatat di IMPORT_PARTNERS. Sebelum rilis resmi: konfirmasi izin foto ke principal/toko.
  */
 export const IMPORT_PRODUCT_IMAGES: { sku: string; image: string; source: string }[] = [
   { sku: 'SAM-WW70T504DTT', image: 'https://images.samsung.com/is/image/samsung/p6pim/id/ww70t504dtt-se/gallery/id-front-loading-washer-ww10t534daws1-ww70t504dtt-se-395229452', source: 'https://www.samsung.com/id/washers-and-dryers/washing-machines/ww5300t-front-loading-eco-bubble-ai-control-auto-dispense-7kg-white-ww70t504dtt-se/' },
@@ -123,6 +164,13 @@ export const IMPORT_PRODUCT_IMAGES: { sku: string; image: string; source: string
   { sku: 'PLT-PWM9076G', image: 'https://cdn.polytron.co.id/public-assets/polytroncoid/2026/07/PWM-9076G_result.webp', source: 'https://polytron.co.id/produk/polytron-mesin-cuci-2-tabung-giant-series-hijab-9-kg-pwm-9076g/' },
   { sku: 'MDA-MT100W80', image: 'https://www.midea.com/content/dam/midea-aem/id/MT100-05-NEW.png', source: 'https://www.midea.com/id/Laundry/washer/twin-tub/midea-8-kg-air-fresh-twin-tub-washer-mt100w80.mt100w80' },
   { sku: 'CSM-CRJ3306', image: 'https://store.cosmos.id/cdn/shop/files/CRJ_3306_-_a_new.jpg?v=1756733569', source: 'https://store.cosmos.id/en/products/cosmos-rice-cooker-non-stick-crj-3306-1-8l-1' },
+  // ----- DATA UJI (staging): foto dari toko online, dicek manual cocok dengan nomor model (5 Des 2026) -----
+  { sku: 'SHP-LC40SA5100I', image: 'https://images.tokopedia.net/img/cache/700/product-1/2020/3/1/21329495/21329495_4e056149-2691-413f-a455-9d350a918bda_2048_2048',
+    source: 'https://www.tokopedia.com/thomaselektronik/sharp-led-tv-40-inch-lc-40sa5100i-wh' },
+  // Tautan bertanda tangan Tokopedia (kedaluwarsa ±6 Des 2026); setelah diimpor foto tersimpan permanen di CDN Masri-M.
+  { sku: 'AQU-AQRDTM268CB', image: 'https://p16-images-sign-sg.tokopedia-static.net/tos-alisg-i-aphluv4xwc-sg/16e035cca3d54f25abf6eb6e6b2e539e~tplv-aphluv4xwc-resize-jpeg:700:0.jpeg?lk3s=0ccea506&x-expires=1796492924&x-signature=vBvlkX0FwW3%2FAS6KwRYa5tiO1M4%3D&x-signature-webp=UptGVexN3BoHd0ZLir2kF2sow84%3D',
+    source: 'https://www.tokopedia.com/aquaelektronik/aqua-elektronik-aqr-dtm268cbp-me-kulkas-2-door-205l-turbo-cooling-matcha-1735546242928641541' },
+  { sku: 'AQU-AQW800F', image: 'https://cdn.ruparupa.io/ruparupa-com/image/upload/Products/10571684_1.jpg', source: 'https://www.ruparupa.com/p/aqua-8-kg-mesin-cuci-top-loading-aqw-800f.html' },
 ];
 
 /**
@@ -150,4 +198,28 @@ export const IMPORT_PRODUCT_DETAILS: ImportDetail[] = [
   { sku: 'MDA-MT100W80', source: 'https://www.midea.com/id/Laundry/washer/twin-tub/midea-8-kg-air-fresh-twin-tub-washer-mt100w80.mt100w80', lengthCm: 76, widthCm: 45, heightCm: 91,
     warrantyMonths: 24, warrantyText: 'Garansi servis & suku cadang 2 tahun; motor 5 tahun' },
   { sku: 'CSM-CRJ3306', source: 'https://store.cosmos.id/en/products/cosmos-rice-cooker-non-stick-crj-3306-1-8l-1', priceIdr: 320_400 },
+  // ----- DATA UJI (staging, keputusan pemilik 5 Des 2026): dilengkapi dari toko online. Toko sumber tercatat di
+  //       IMPORT_PARTNERS (tipe retailer, prospek dropship). Wajib dicek ulang dengan kartu garansi sebelum rilis. -----
+  { sku: 'LG-FB1209S5M', source: 'https://www.tokopedia.com/lgauthorizeddealer/mesin-cuci-lg-fb1209s5m-front-loading-9kg-6-motion-ai-dd-inverter-steam-nfc-middle-black-stainless-listrik-1731072525699679485',
+    weightKg: 66, lengthCm: 60, widthCm: 49, heightCm: 85 },
+  { sku: 'LG-32LR600BPSB', source: 'https://atlantaelectronics.co.id/detail-produk/detail_flashsale/tv-led-lg-32-inch-32lr600',
+    weightKg: 4.54, lengthCm: 73, widthCm: 6, heightCm: 44 },
+  { sku: 'CSM-CRJ3306', source: 'https://www.erablue.id/rice-cooker/rice-cooker-cosmos-crj-3306-18l',
+    weightKg: 3.5, lengthCm: 29, widthCm: 29, heightCm: 30, warrantyMonths: 12, warrantyText: 'Garansi resmi service center Cosmos 1 tahun' },
+  { sku: 'MDA-MT100W80', source: 'https://www.tokopedia.com/mideaofficial/midea-mesin-cuci-2-tabung-twin-tub-kapasitas-8-kg-model-mt100w80',
+    priceIdr: 1_449_000, weightKg: 20 },
+  { sku: 'SAM-WW70T504DTT', source: 'https://www.tokopedia.com/modernelektroniksemarang/ww70t504dtt-se-mesin-cuci-front-loading-7kg-ecobubble-ai-steam-1729723041375620049',
+    priceIdr: 6_499_999 },
+  { sku: 'SAM-AR13TYEAEW', source: 'https://langitmas.com/product/samsung-ac-inverter-wind-free-1%c2%bd-pk-ar13tyeaewknse/',
+    priceIdr: 6_979_000, weightKg: 19.1, lengthCm: 82, widthCm: 30, heightCm: 22, warrantyMonths: 12,
+    warrantyText: 'Garansi resmi Samsung: suku cadang 1 tahun, kompresor 3 tahun (unit indoor 8,9 kg + outdoor 10,2 kg)' },
+  { sku: 'SHP-LC40SA5100I', source: 'https://www.tokopedia.com/kim-elektronik/sharp-led-lc-40sa5100i-full-hd-tv-40-inch-aquas-garansi-5-thn-resmi',
+    priceIdr: 5_246_985, weightKg: 7.4, lengthCm: 92, widthCm: 8, heightCm: 57,
+    warrantyText: 'Garansi panel 5 tahun (klaim penjual; cek kartu garansi Sharp)' },
+  { sku: 'AQU-AQRDTM268CB', source: 'https://www.tokopedia.com/aquaelektronik/aqua-elektronik-aqr-dtm268cbp-me-kulkas-2-door-205l-turbo-cooling-matcha-1735546242928641541',
+    priceIdr: 3_610_000, weightKg: 37.5, lengthCm: 55, widthCm: 58, heightCm: 143, warrantyMonths: 12,
+    warrantyText: 'Garansi kompresor 7 tahun, suku cadang 1 tahun' },
+  { sku: 'AQU-AQW800F', source: 'https://www.ruparupa.com/p/aqua-8-kg-mesin-cuci-top-loading-aqw-800f.html',
+    priceIdr: 3_159_000, weightKg: 37, lengthCm: 52, widthCm: 54, heightCm: 92, warrantyMonths: 12,
+    warrantyText: 'Garansi motor 7 tahun, suku cadang 1 tahun' },
 ];
