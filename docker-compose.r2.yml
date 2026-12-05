@@ -6,7 +6,7 @@
 services:
   api:
     environment:
-      S3_ENDPOINT: ${S3_ENDPOINT:?isi S3_ENDPOINT di .env (R2: https://<account-id>.r2.cloudflarestorage.com)}
+      S3_ENDPOINT: "${S3_ENDPOINT:?isi S3_ENDPOINT di .env - R2 https://ACCOUNT_ID.r2.cloudflarestorage.com}"
       S3_REGION: ${S3_REGION:-auto}
       S3_BUCKET: ${S3_BUCKET:?isi S3_BUCKET di .env}
       S3_PREFIX: ${S3_PREFIX:-}
