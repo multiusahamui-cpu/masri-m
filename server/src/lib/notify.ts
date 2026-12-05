@@ -215,25 +215,33 @@ export const notifyProviders = () => ({ whatsapp: getSenders().whatsapp.name, em
 const BACKOFF_MIN = [1, 5, 15, 60, 240];
 
 /** Kirim pesan yang menunggu. Dipanggil berkala; aman dijalankan paralel (SKIP LOCKED). */
+/** Template berisi kode rahasia: isi pesan disamarkan setelah terkirim / gagal permanen. */
+const SECRET_TEMPLATES = ['otp', 'mfa'];
+
 export async function processOutbox(limit = 30) {
   const [waOn, mailOn] = await Promise.all([getConfig<boolean>('notify.whatsapp_enabled').catch(() => true), getConfig<boolean>('notify.email_enabled').catch(() => true)]);
   let sent = 0, failed = 0;
   await db.transaction(async (tx) => {
-    const { rows } = await tx.execute<{ id: number; channel: string; recipient: string; subject: string | null; body: string; attempts: number }>(sql`
-      select id, channel, recipient, subject, body, attempts from notification_outbox
-      where status = 'pending' and next_attempt_at <= now() order by id limit ${limit} for update skip locked`);
+    const { rows } = await tx.execute<{ id: number; channel: string; recipient: string; subject: string | null; body: string; attempts: number; template: string }>(sql`
+      select id, channel, recipient, subject, body, attempts, template from notification_outbox
+      where status = 'pending' and next_attempt_at <= now()
+      -- Kode OTP/MFA didahulukan: antrean notifikasi yang menumpuk tidak boleh menahan nasabah login
+      order by (template in ('otp', 'mfa')) desc, id limit ${limit} for update skip locked`);
     for (const m of rows) {
       const enabled = m.channel === 'whatsapp' ? waOn !== false : mailOn !== false;
       if (!enabled) { await tx.update(notificationOutbox).set({ status: 'skipped', lastError: 'Kanal dinonaktifkan di Parameter Bisnis' }).where(eq(notificationOutbox.id, m.id)); continue; }
       const s = m.channel === 'whatsapp' ? getSenders().whatsapp : getSenders().email;
       try {
         await s.send(m.recipient, m.subject ?? '', m.body);
-        await tx.update(notificationOutbox).set({ status: 'sent', sentAt: new Date(), provider: s.name, attempts: m.attempts + 1, lastError: null }).where(eq(notificationOutbox.id, m.id));
+        // Kode OTP/MFA tidak disimpan sebagai teks asli setelah terkirim (DB & cadangan tidak memuat kode)
+        const redact = SECRET_TEMPLATES.includes(m.template) ? { body: '[kode verifikasi disamarkan setelah terkirim]' } : {};
+        await tx.update(notificationOutbox).set({ status: 'sent', sentAt: new Date(), provider: s.name, attempts: m.attempts + 1, lastError: null, ...redact }).where(eq(notificationOutbox.id, m.id));
         sent++;
       } catch (e) {
         const attempts = m.attempts + 1;
         const giveUp = attempts >= BACKOFF_MIN.length;
         await tx.update(notificationOutbox).set({ attempts, provider: s.name, lastError: String((e as Error).message).slice(0, 500), status: giveUp ? 'failed' : 'pending',
+          ...(giveUp && SECRET_TEMPLATES.includes(m.template) ? { body: '[kode verifikasi disamarkan]' } : {}),
           nextAttemptAt: new Date(Date.now() + BACKOFF_MIN[Math.min(attempts, BACKOFF_MIN.length - 1)] * 60_000) }).where(eq(notificationOutbox.id, m.id));
         failed++;
       }

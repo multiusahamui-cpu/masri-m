@@ -28,6 +28,8 @@ customerRouter.post('/customer/auth/request-otp', rateLimit('otp-ip', 10, 600), 
 customerRouter.post('/customer/auth/verify', rateLimit('otp-verify', 20, 600), async (req, res) => {
   const b = parseBody(z.object({ phone: z.string().trim().min(7), code: z.string().trim().regex(/^\d{6}$/, 'Kode 6 digit'), country: z.enum(['ID', 'MY', 'BN']).default('ID'), lang: z.enum(['id', 'ms', 'en']).optional() }), req.body);
   const s = await verifyOtp(b.phone, b.code, b.country, b.lang);
+  // Akun yang sudah memakai password tidak bisa masuk hanya dengan OTP (gunakan password + MFA, atau Lupa password)
+  if (s.hasPassword) throw new HttpError(409, 'Akun ini sudah memakai password. Masuk dengan No. HP + password, atau pilih Lupa password', { usePassword: true });
   await recordConsent(req, { subjectType: 'customer', subjectId: s.id, phone: `+${s.phone}`, documents: ['terms', 'privacy'], country: b.country });
   setCustomerCookie(res, s);
   res.json({ ok: true });
@@ -54,6 +56,7 @@ auth.get('/me', async (req, res) => {
   const [c] = await db.select().from(customers).where(eq(customers.id, req.customer!.id)).limit(1);
   res.json({
     profile: { fullName: c.fullName, phone: req.customer!.phone, email: c.email, city: c.city, address: c.address, customerNo: c.customerNo, kycVerified: c.kycStatus === 'verified', needsName: c.fullName === 'Nasabah Masri-M', marketingOptIn: c.marketingOptIn },
+    security: { needsPassword: !c.passwordHash, hasPin: !!c.pinHash, emailVerified: !!(c.email && c.emailVerifiedAt) },
     // Data untuk mengisi otomatis pengajuan baru (milik nasabah sendiri)
     kyc: { nik: c.nik, birthDate: c.birthDate, maritalStatus: c.maritalStatus, dependents: c.dependents, occupation: c.occupation, employer: c.employer, monthlyIncome: c.monthlyIncome },
   });
@@ -71,6 +74,8 @@ auth.patch('/me', async (req, res) => {
   }
   const [c] = await db.select().from(customers).where(eq(customers.id, req.customer!.id)).limit(1);
   if (b.fullName && c.kycStatus === 'verified' && b.fullName !== c.fullName) throw new HttpError(409, 'Nama sudah terverifikasi KYC. Hubungi cabang untuk perubahan nama');
+  // Email terverifikasi (dipakai untuk MFA) hanya bisa diganti lewat menu Keamanan (wajib verifikasi kode)
+  if (b.email !== undefined && (b.email ?? null) !== (c.email ?? null) && c.emailVerifiedAt) throw new HttpError(409, 'Email terverifikasi hanya bisa diganti dari menu Keamanan');
   if (Object.keys(prof).length) await db.update(customers).set(prof).where(eq(customers.id, c.id));
   res.json({ ok: true });
 });

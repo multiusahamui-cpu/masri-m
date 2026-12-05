@@ -30,6 +30,7 @@ import { aftersalesRouter } from './routes/aftersales.js';
 import { adminNotifyRouter } from './routes/admin-notify.js';
 import { filesRouter } from './routes/files.js';
 import { customerRouter } from './routes/customer.js';
+import { customerSecurityRouter } from './routes/customer-security.js';
 import { accountingRouter } from './routes/accounting.js';
 import { payablesRouter } from './routes/payables.js';
 import { bankrecRouter } from './routes/bankrec.js';
@@ -87,7 +88,8 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRouter);
-  app.use('/api', publicConfigRouter, catalogRouter, publicCreditRouter, publicShopRouter, devCourierRouter, assistantRouter, customerRouter, publicMarketingRouter);
+  // customerSecurityRouter SEBELUM customerRouter: router itu memasang requireCustomer untuk /customer/* yang tidak dikenalnya
+  app.use('/api', publicConfigRouter, catalogRouter, publicCreditRouter, publicShopRouter, devCourierRouter, assistantRouter, customerSecurityRouter, customerRouter, publicMarketingRouter);
 
   // Semua endpoint Super Admin
   const superAdmin = express.Router();

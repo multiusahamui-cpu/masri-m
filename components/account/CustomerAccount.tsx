@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { User, FileSignature, ShoppingBag, LogOut, Printer, CalendarClock, AlertTriangle, CheckCircle2, ChevronRight, PlusCircle } from 'lucide-react';
+import { User, FileSignature, ShoppingBag, LogOut, Printer, CalendarClock, AlertTriangle, CheckCircle2, ChevronRight, PlusCircle, ShieldCheck } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import { printContract, printFrom } from '../../lib/print';
 import { customerSession, useCustomer } from '../../lib/customer';
@@ -8,6 +8,7 @@ import { useLocale } from '../../lib/i18n';
 import { PayInfo, PaymentBox, Shell, ShipmentPublic, ShipmentPublicView } from '../shop/ShopPages';
 import { DpDueBox, DpDueInfo, PayInstallment, Position, ScheduleTable, useStepLabel } from '../credit/PublicCreditPages';
 import { CustomerLogin } from './CustomerLogin';
+import { CreatePasswordPanel, SecuritySettings } from './Security';
 
 interface CreditRow { id: string; appNo: string; contractNo: string | null; status: string; statusLabel: string; product: string; branch: string; currency: string; monthly: number | null; tenor: number | null; createdAt: string; dpDue: DpDueInfo | null;
   position: { outstanding: number; overdueAmount: number; dpd: number; tazirDue: number; paidCount: number; next: { seq: number; dueDate: string; amount: number } | null } | null }
@@ -20,7 +21,7 @@ interface CreditDetail extends Position {
   timeline: { status: string; label: string; at: string }[];
   installments: { seq: number; dueDate: string; amount: number; paidAmount: number; status: string }[];
 }
-type Tab = 'home' | 'credits' | 'orders' | 'profile';
+type Tab = 'home' | 'credits' | 'orders' | 'profile' | 'security';
 const ACTIVE = ['submitted', 'assigned', 'branch_review', 'hq_review', 'approved', 'contracted', 'active'];
 
 /** Akun Saya: ringkasan, pembiayaan, pesanan, profil. */
@@ -52,9 +53,16 @@ export const CustomerAccount: React.FC<{ onBack: () => void; onApply: () => void
   );
 
   const p = me.profile;
-  const tabs: [Tab, string, React.ReactNode][] = [['home', t('acct.tab.home'), <User key="h" className="w-4 h-4" />], ['credits', t('acct.tab.credits'), <FileSignature key="c" className="w-4 h-4" />], ['orders', t('acct.tab.orders'), <ShoppingBag key="o" className="w-4 h-4" />], ['profile', t('acct.tab.profile'), <User key="p" className="w-4 h-4" />]];
+  const tabs: [Tab, string, React.ReactNode][] = [['home', t('acct.tab.home'), <User key="h" className="w-4 h-4" />], ['credits', t('acct.tab.credits'), <FileSignature key="c" className="w-4 h-4" />], ['orders', t('acct.tab.orders'), <ShoppingBag key="o" className="w-4 h-4" />], ['profile', t('acct.tab.profile'), <User key="p" className="w-4 h-4" />], ['security', t('acct.tab.security'), <ShieldCheck key="s" className="w-4 h-4" />]];
   const activeCredits = credits?.filter((c) => c.status === 'active') ?? [];
   const pendingOrders = orders?.filter((o) => o.status === 'awaiting_payment') ?? [];
+
+  // Nasabah lama yang masuk dengan OTP WhatsApp: wajib membuat password sebelum memakai Akun Saya
+  if (me.security?.needsPassword) return (
+    <Shell title={`Assalamualaikum, ${p.needsName ? t('acct.customer') : p.fullName.split(' ')[0]}`} subtitle={`+${p.phone.replace(/^\+/, '')} · ${p.customerNo}`} onBack={onBack} wide>
+      <CreatePasswordPanel />
+    </Shell>
+  );
 
   return (
     <Shell title={`Assalamualaikum, ${p.needsName ? t('acct.customer') : p.fullName.split(' ')[0]}`} subtitle={`+${p.phone.replace(/^\+/, '')} · ${p.customerNo}`} onBack={onBack} wide>
@@ -100,6 +108,7 @@ export const CustomerAccount: React.FC<{ onBack: () => void; onApply: () => void
         ))}
 
         {tab === 'profile' && <ProfileForm me={me} />}
+        {tab === 'security' && <SecuritySettings />}
       </div>
     </Shell>
   );
@@ -108,7 +117,7 @@ export const CustomerAccount: React.FC<{ onBack: () => void; onApply: () => void
 export const LoginButton: React.FC<{ className?: string; label?: string; onDone?: () => void }> = ({ className = btnPrimary, label, onDone }) => {
   const [open, setOpen] = useState(false);
   const { t } = useLocale();
-  label ??= t('acct.signinWa');
+  label ??= t('nav.signin');
   return <>
     <button className={`${className} mx-auto`} onClick={() => setOpen(true)}>{label}</button>
     {open && <CustomerLogin onClose={() => setOpen(false)} onDone={() => { setOpen(false); onDone?.(); }} />}

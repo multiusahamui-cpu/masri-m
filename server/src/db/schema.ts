@@ -149,6 +149,23 @@ export const customers = pgTable('customers', {
   marketingOptIn: boolean('marketing_opt_in').notNull().default(false), // bersedia menerima promo (persetujuan tercatat di consents)
   marketingOptInAt: timestamp('marketing_opt_in_at', { withTimezone: true }),
   lastPromoAt: timestamp('last_promo_at', { withTimezone: true }),     // pembatasan frekuensi kampanye
+  // ----- Keamanan Akun Saya (lib/customer-security.ts) -----
+  passwordHash: text('password_hash'),                  // login No. HP + password (null = belum membuat password)
+  passwordSetAt: timestamp('password_set_at', { withTimezone: true }),
+  pinHash: text('pin_hash'),                            // PIN transaksi 6 digit (bayar dari dompet)
+  pinSetAt: timestamp('pin_set_at', { withTimezone: true }),
+  pinFailedCount: integer('pin_failed_count').notNull().default(0),
+  pinLockedUntil: timestamp('pin_locked_until', { withTimezone: true }),
+  mfaMethod: varchar('mfa_method', { length: 12 }).notNull().default('whatsapp'), // whatsapp | email | totp
+  emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+  totpSecret: text('totp_secret'),                      // terenkripsi (lib/totp.ts)
+  totpPendingSecret: text('totp_pending_secret'),
+  totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true }),
+  totpLastStep: integer('totp_last_step'),
+  totpBackupCodes: jsonb('totp_backup_codes').$type<string[]>(),
+  sessionVersion: integer('session_version').notNull().default(0), // naik -> semua sesi lama berakhir
+  failedLoginCount: integer('failed_login_count').notNull().default(0),
+  lockedUntil: timestamp('locked_until', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('customers_branch_idx').on(t.branchId), index('customers_phone_idx').on(t.phone), index('customers_nik_idx').on(t.nik)]);
 
@@ -910,6 +927,32 @@ export type StoredFile = typeof files.$inferSelect;
 // ===========================================================================
 // AKUN NASABAH (login OTP WhatsApp)
 // ===========================================================================
+/** Perangkat tepercaya nasabah: login dari perangkat ini tidak diminta kode MFA (cookie acak, disimpan sebagai hash). */
+export const customerDevices = pgTable('customer_devices', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  customerId: uuid('customer_id').notNull().references(() => customers.id),
+  tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
+  label: text('label').notNull().default(''),           // dari User-Agent, mis. "Chrome · Android"
+  ip: varchar('ip', { length: 64 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+}, (t) => [index('customer_devices_customer_idx').on(t.customerId)]);
+
+/** Kode MFA nasabah via WhatsApp / email (login perangkat baru, lupa password, verifikasi aksi penting). */
+export const customerMfaChallenges = pgTable('customer_mfa_challenges', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  customerId: uuid('customer_id').notNull().references(() => customers.id),
+  purpose: varchar('purpose', { length: 40 }).notNull(), // login | reset | step-up:<aksi> | email-verify
+  channel: varchar('channel', { length: 12 }).notNull(), // whatsapp | email | totp
+  recipient: text('recipient'),                          // email tujuan (verifikasi email baru)
+  codeHash: varchar('code_hash', { length: 64 }),        // null untuk totp (kode dari aplikasi)
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  consumedAt: timestamp('consumed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('customer_mfa_customer_idx').on(t.customerId, t.createdAt)]);
+
 export const customerOtps = pgTable('customer_otps', {
   id: uuid('id').primaryKey().defaultRandom(),
   phone: varchar('phone', { length: 20 }).notNull(),       // dinormalkan: 08xxxxxxxx

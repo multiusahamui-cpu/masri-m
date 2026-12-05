@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { hashPassword } from '../src/lib/security.js';
-import { activeCredit, api, call, ensureShift, login, P, pool, pub, q1, startApp, startFakes } from './helpers.js';
+import { activeCredit, api, call, ensureShift, login, P, pool, pub, q1, startApp, startFakes, waCode } from './helpers.js';
 
 /** Hardening: pengambilalihan akun, kunci login, sesi, OTP paralel, race condition, isolasi cabang, constraint DB. */
 const check = (c: unknown, m: string) => expect(c, m).toBeTruthy();
@@ -76,8 +76,7 @@ test('OTP: tebakan paralel tetap dibatasi 5 percobaan', async () => {
   const processed = results.filter((x) => x.s === 400).length;
   const otp = await q1(`select attempts from customer_otps where phone='6281277771234' order by created_at desc limit 1`);
   check(processed <= 5 && otp.attempts <= 5, `hanya ${processed} tebakan diproses (attempts=${otp.attempts}), sisanya 429`);
-  const body = (await q1<{ body: string }>(`select body from notification_outbox where template='otp' and recipient='6281277771234' order by created_at desc limit 1`)).body;
-  r = await call('POST', `${B}/customer/auth/verify`, { phone: '081277771234', code: /\*(\d{6})\*/.exec(body)![1] });
+  r = await call('POST', `${B}/customer/auth/verify`, { phone: '081277771234', code: await waCode(fakes, '6281277771234') });
   check(r.s === 429, 'setelah 5 percobaan kode benar pun ditolak');
 });
 

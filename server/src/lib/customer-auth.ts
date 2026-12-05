@@ -18,7 +18,7 @@ export const CUSTOMER_COOKIE = 'masri_customer';
 const OTP_TTL_MIN = 5;
 const MAX_ATTEMPTS = 5;
 
-export interface CustomerSession { id: string; phone: string }
+export interface CustomerSession { id: string; phone: string; sv?: number }
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express { interface Request { customer?: CustomerSession } }
@@ -85,12 +85,12 @@ export async function verifyOtp(raw: string, code: string, country = 'ID', lang?
     [c] = await db.insert(customers).values({ fullName: 'Nasabah Masri-M', phone: `+${phone}`, customerNo: `CWEB-${seq.padStart(6, '0')}` }).returning();
   }
   await db.update(customers).set({ lastLoginAt: new Date(), ...(lang ? { lang } : {}) }).where(eq(customers.id, c.id));
-  return { id: c.id, phone };
+  return { id: c.id, phone, sv: c.sessionVersion, hasPassword: !!c.passwordHash };
 }
 
 const SESSION_DAYS = Number(process.env.CUSTOMER_SESSION_DAYS) || 30;
 export function setCustomerCookie(res: Response, s: CustomerSession) {
-  const token = jwt.sign({ sub: s.id, ph: s.phone, typ: 'customer' }, env.JWT_SECRET, { expiresIn: `${SESSION_DAYS}d`, audience: 'customer', algorithm: 'HS256' });
+  const token = jwt.sign({ sub: s.id, ph: s.phone, typ: 'customer', sv: s.sv ?? 0 }, env.JWT_SECRET, { expiresIn: `${SESSION_DAYS}d`, audience: 'customer', algorithm: 'HS256' });
   res.cookie(CUSTOMER_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: SESSION_DAYS * 86400_000, path: '/' });
 }
 export const clearCustomerCookie = (res: Response) => res.clearCookie(CUSTOMER_COOKIE, { path: '/' });
@@ -99,17 +99,19 @@ export function readCustomer(req: Request): CustomerSession | null {
   const t = req.cookies?.[CUSTOMER_COOKIE];
   if (!t) return null;
   try {
-    const d = jwt.verify(t, env.JWT_SECRET, { audience: 'customer', algorithms: ['HS256'] }) as { sub: string; ph: string; typ: string };
+    const d = jwt.verify(t, env.JWT_SECRET, { audience: 'customer', algorithms: ['HS256'] }) as { sub: string; ph: string; typ: string; sv?: number };
     // Sesi lama menyimpan format 08…; ubah ke E.164
-    return d.typ === 'customer' ? { id: d.sub, phone: d.ph.startsWith('0') ? e164(d.ph, 'ID') : d.ph } : null;
+    return d.typ === 'customer' ? { id: d.sub, phone: d.ph.startsWith('0') ? e164(d.ph, 'ID') : d.ph, sv: d.sv ?? 0 } : null;
   } catch { return null; }
 }
 
 export async function requireCustomer(req: Request, _res: Response, next: NextFunction) {
   const s = readCustomer(req);
   if (!s) return next(new HttpError(401, 'Silakan masuk ke Akun Saya'));
-  const [c] = await db.select({ id: customers.id }).from(customers).where(eq(customers.id, s.id)).limit(1);
+  const [c] = await db.select({ id: customers.id, sv: customers.sessionVersion }).from(customers).where(eq(customers.id, s.id)).limit(1);
   if (!c) return next(new HttpError(401, 'Sesi tidak valid, silakan masuk kembali'));
+  // Password diganti / "keluar dari semua perangkat" -> sesi lama berakhir
+  if ((s.sv ?? 0) !== c.sv) return next(new HttpError(401, 'Sesi berakhir. Silakan masuk kembali'));
   req.customer = s;
   next();
 }

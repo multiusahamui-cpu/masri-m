@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { api, call, login, pool, q1, startApp, startFakes } from './helpers.js';
+import { api, call, login, pool, q1, startApp, startFakes, waCode, waMessage } from './helpers.js';
 
 /** Akun nasabah: OTP WhatsApp, Akun Saya (pembiayaan, pesanan, akad, kwitansi), isolasi antar nasabah. */
 const check = (c: unknown, m: string) => expect(c, m).toBeTruthy();
@@ -9,14 +9,12 @@ let B = '';
 beforeAll(async () => { fakes = startFakes(); app = await startApp(); B = api(); });
 afterAll(async () => { app.server.close(); fakes.server.close(); });
 
-const lastOtp = async (phone: string) => {
-  const r = await q1<{ body: string }>(`select body from notification_outbox where template='otp' and recipient=$1 order by created_at desc limit 1`, [phone]);
-  return /\*(\d{6})\*/.exec(r.body)![1];
-};
+const lastOtp = (phone: string, after = 0) => waCode(fakes, phone, after);
 async function signIn(raw: string, phone: string) {
+  const n = fakes.wa.length;
   const r1 = await call('POST', `${B}/customer/auth/request-otp`, { phone: raw });
   expect(r1.s, r1.error).toBe(200);
-  const code = await lastOtp(phone);
+  const code = await lastOtp(phone, n);
   const res = await fetch(`${B}/customer/auth/verify`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: raw, code }) });
   expect(res.status).toBe(200);
   const ck = res.headers.get('set-cookie')!.split(';')[0];
@@ -29,7 +27,9 @@ test('OTP: validasi, jeda, salah kode, kedaluwarsa', async () => {
   r = await call('POST', `${B}/customer/auth/request-otp`, { phone: '+62 812-7777-0900' });
   check(r.s === 200 && r.sentTo === '+62812••••900' && !r.devCode, `kode dikirim ke ${r.sentTo}, tanpa devCode saat provider Fonnte`);
   const ob = await q1(`select channel, body from notification_outbox where template='otp' and recipient='6281277770900'`);
-  check(ob?.channel === 'whatsapp' && /JANGAN/.test(ob.body), 'OTP masuk antrean WhatsApp');
+  check(ob?.channel === 'whatsapp' && /JANGAN/.test(await waMessage(fakes, '6281277770900')), 'OTP terkirim lewat WhatsApp');
+  for (let i = 0; i < 50 && !/disamarkan/.test((await q1(`select body from notification_outbox where template='otp' and recipient='6281277770900'`)).body); i++) await new Promise((x) => setTimeout(x, 100));
+  check(/disamarkan/.test((await q1(`select body from notification_outbox where template='otp' and recipient='6281277770900'`)).body), 'kode OTP tidak tersimpan di outbox setelah terkirim');
   const otp = await q1(`select code_hash from customer_otps where phone='6281277770900'`);
   check(!ob.body.includes(otp.code_hash) && otp.code_hash.length === 64, 'kode disimpan sebagai hash');
   r = await call('POST', `${B}/customer/auth/request-otp`, { phone: '081277770900' });
@@ -120,8 +120,7 @@ test('Staf: cetak akad lengkap (NIK utuh)', async () => {
 test('Nomor Malaysia & Brunei: format E.164 sesuai negara', async () => {
   let r = await call('POST', `${B}/customer/auth/request-otp`, { phone: '012-345 6789', country: 'MY', lang: 'ms' });
   check(r.s === 200 && r.sentTo.startsWith('+6012'), `MY: ${r.sentTo ?? r.error}`);
-  const ob = await q1(`select body from notification_outbox where template='otp' and recipient='60123456789'`);
-  check(/Kod log masuk/.test(ob?.body ?? ''), 'pesan OTP dalam Bahasa Melayu');
+  check(/Kod log masuk/.test(await waMessage(fakes, '60123456789')), 'pesan OTP dalam Bahasa Melayu');
   r = await call('POST', `${B}/customer/auth/request-otp`, { phone: '7123456', country: 'BN', lang: 'en' });
   check(r.s === 200 && r.sentTo.startsWith('+673'), `BN: ${r.sentTo ?? r.error}`);
   r = await call('POST', `${B}/customer/auth/request-otp`, { phone: '0812345678', country: 'MY' });

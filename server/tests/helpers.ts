@@ -122,3 +122,15 @@ export async function activeCredit(code: 'jkt' | 'bdg' | 'pyk', sku: string, who
   await deliver(op, sh.id, { podName: who.name, podNote: 'uji', pickupCode: ready.pickupCode });
   return q1(`select a.id, a.app_no, a.contract_no, a.product_id, a.branch_id, a.status, a.monthly::float monthly from credit_applications a where a.id=$1`, [a.id]);
 }
+
+/** Pesan WhatsApp terakhir yang DITERIMA server Fonnte tiruan untuk nomor ini (menunggu kiriman asinkron, maks. 5 detik). */
+export async function waMessage(fakes: { wa: Array<Record<string, string>> }, target: string, after = 0): Promise<string> {
+  for (let i = 0; i < 50; i++) {
+    const m = fakes.wa.slice(after).filter((x) => x.target === target).pop();
+    if (m) return m.message;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`Tidak ada WhatsApp ke ${target}`);
+}
+/** Kode 6 digit (format *123456*) dari WhatsApp terakhir ke nomor ini. */
+export const waCode = async (fakes: { wa: Array<Record<string, string>> }, target: string, after = 0) => /\*(\d{6})\*/.exec(await waMessage(fakes, target, after))![1];
