@@ -149,6 +149,22 @@ export const customers = pgTable('customers', {
   marketingOptIn: boolean('marketing_opt_in').notNull().default(false), // bersedia menerima promo (persetujuan tercatat di consents)
   marketingOptInAt: timestamp('marketing_opt_in_at', { withTimezone: true }),
   lastPromoAt: timestamp('last_promo_at', { withTimezone: true }),     // pembatasan frekuensi kampanye
+  // ----- Profil Akun Saya -----
+  avatarKey: text('avatar_key'),                        // selfie (bucket privat), disajikan lewat API
+  avatarUpdatedAt: timestamp('avatar_updated_at', { withTimezone: true }),
+  gender: varchar('gender', { length: 8 }),             // male | female
+  birthPlace: text('birth_place'),
+  domicileSameAsId: boolean('domicile_same_as_id').notNull().default(true), // domisili = alamat KTP (address/city)
+  domicileAddress: text('domicile_address'),
+  domicileVillage: text('domicile_village'),            // kelurahan/desa
+  domicileDistrict: text('domicile_district'),          // kecamatan
+  domicileCity: text('domicile_city'),
+  domicileProvince: text('domicile_province'),
+  domicilePostalCode: varchar('domicile_postal_code', { length: 10 }),
+  geoLat: numeric('geo_lat', { precision: 9, scale: 6, mode: 'number' }),   // lokasi domisili (atas izin nasabah)
+  geoLng: numeric('geo_lng', { precision: 9, scale: 6, mode: 'number' }),
+  geoAccuracyM: integer('geo_accuracy_m'),
+  geoCapturedAt: timestamp('geo_captured_at', { withTimezone: true }),
   // ----- Keamanan Akun Saya (lib/customer-security.ts) -----
   passwordHash: text('password_hash'),                  // login No. HP + password (null = belum membuat password)
   passwordSetAt: timestamp('password_set_at', { withTimezone: true }),

@@ -9,6 +9,7 @@ import { PayInfo, PaymentBox, Shell, ShipmentPublic, ShipmentPublicView } from '
 import { DpDueBox, DpDueInfo, PayInstallment, Position, ScheduleTable, useStepLabel } from '../credit/PublicCreditPages';
 import { CustomerLogin } from './CustomerLogin';
 import { CreatePasswordPanel, SecuritySettings } from './Security';
+import { AvatarEditor, ProfileDetails } from './Profile';
 
 interface CreditRow { id: string; appNo: string; contractNo: string | null; status: string; statusLabel: string; product: string; branch: string; currency: string; monthly: number | null; tenor: number | null; createdAt: string; dpDue: DpDueInfo | null;
   position: { outstanding: number; overdueAmount: number; dpd: number; tazirDue: number; paidCount: number; next: { seq: number; dueDate: string; amount: number } | null } | null }
@@ -211,24 +212,27 @@ const OrderCard: React.FC<{ o: OrderRow; onChanged: () => void }> = ({ o, onChan
 
 const ProfileForm: React.FC<{ me: NonNullable<ReturnType<typeof useCustomer>> }> = ({ me }) => {
   const p = me.profile;
-  const [f, setF] = useState({ fullName: p.needsName ? '' : p.fullName, email: p.email ?? '', city: p.city, address: p.address });
+  const [f, setF] = useState({ fullName: p.needsName ? '' : p.fullName, email: p.email ?? '' });
+  const [avatar, setAvatar] = useState<string | null>(p.avatarUrl ?? null);
+  const emailLocked = !!me.security?.emailVerified;
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { t } = useLocale();
   const save = async () => {
     setError(null); setMsg(null);
-    try { await api.patch('/customer/me', { ...f, fullName: f.fullName || undefined, email: f.email || null }); await customerSession.refresh(); setMsg(t('acct.saved')); } catch (e) { setError((e as ApiError).message); }
+    try { await api.patch('/customer/me', { fullName: f.fullName || undefined, ...(emailLocked ? {} : { email: f.email || null }) }); await customerSession.refresh(); setMsg(t('acct.saved')); } catch (e) { setError((e as ApiError).message); }
   };
   return (
-    <div className="space-y-3 max-w-xl">
+    <div className="space-y-3 max-w-2xl">
+      <AvatarEditor url={avatar} onChange={setAvatar} />
       <ErrorBox message={error} />
       {msg && <p className="text-sm text-green-700">{msg}</p>}
       <div><label className={labelCls}>{t('apply.fullName')} {p.kycVerified && <span className="text-xs text-green-700">({t('acct.kycVerified')})</span>}</label><input className={inputCls} disabled={p.kycVerified} value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} /></div>
-      <div><label className={labelCls}>{t('acct.email')}</label><input className={inputCls} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
-      <div className="grid grid-cols-3 gap-2"><div><label className={labelCls}>{t('apply.city')}</label><input className={inputCls} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></div>
-        <div className="col-span-2"><label className={labelCls}>{t('apply.address')}</label><input className={inputCls} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></div></div>
+      <div><label className={labelCls}>{t('acct.email')}</label><input className={inputCls} type="email" disabled={emailLocked} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+        {emailLocked && <p className="text-[11px] text-slate-500 mt-1">{t('sec.emailVerified', { email: p.email ?? '' })} · {t('acct.tab.security')}</p>}</div>
       <p className="text-xs text-slate-500">{t('acct.phoneNote', { phone: `+${p.phone.replace(/^\+/, '')}` })}</p>
       <button className={btnPrimary} onClick={save}>{t('common.save')}</button>
+      <div className="pt-5 border-t border-slate-200 dark:border-slate-700"><ProfileDetails /></div>
       <OptInToggle initial={!!p.marketingOptIn} />
       <PrivacyBox />
     </div>

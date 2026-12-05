@@ -13,7 +13,7 @@
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
-		Permissions-Policy "camera=(self), geolocation=(), microphone=(), payment=()"
+		Permissions-Policy "camera=(self), geolocation=(self), microphone=(), payment=()"
 		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://www.billplz.com https://www.billplz-sandbox.com; upgrade-insecure-requests"
 		-Server
 		-X-Powered-By

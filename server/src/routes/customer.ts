@@ -55,7 +55,7 @@ async function myCredit(phone: string, id: string) {
 auth.get('/me', async (req, res) => {
   const [c] = await db.select().from(customers).where(eq(customers.id, req.customer!.id)).limit(1);
   res.json({
-    profile: { fullName: c.fullName, phone: req.customer!.phone, email: c.email, city: c.city, address: c.address, customerNo: c.customerNo, kycVerified: c.kycStatus === 'verified', needsName: c.fullName === 'Nasabah Masri-M', marketingOptIn: c.marketingOptIn },
+    profile: { fullName: c.fullName, phone: req.customer!.phone, email: c.email, city: c.city, address: c.address, customerNo: c.customerNo, kycVerified: c.kycStatus === 'verified', needsName: c.fullName === 'Nasabah Masri-M', marketingOptIn: c.marketingOptIn, avatarUrl: c.avatarKey ? `/api/customer/profile/avatar?v=${c.avatarUpdatedAt?.getTime() ?? 0}` : null },
     security: { needsPassword: !c.passwordHash, hasPin: !!c.pinHash, emailVerified: !!(c.email && c.emailVerifiedAt) },
     // Data untuk mengisi otomatis pengajuan baru (milik nasabah sendiri)
     kyc: { nik: c.nik, birthDate: c.birthDate, maritalStatus: c.maritalStatus, dependents: c.dependents, occupation: c.occupation, employer: c.employer, monthlyIncome: c.monthlyIncome },
@@ -99,7 +99,7 @@ auth.get('/privacy/export', async (req, res) => {
     orderIds.length ? db.select().from(orderItems).where(inArray(orderItems.orderId, orderIds)) : [],
     refIds.length ? db.select({ paymentNo: payments.paymentNo, amount: payments.amount, method: payments.method, status: payments.status, paidAt: payments.paidAt, createdAt: payments.createdAt }).from(payments).where(inArray(payments.refId, refIds)) : [],
   ]);
-  const strip = <T extends Record<string, unknown>>(r: T) => Object.fromEntries(Object.entries(r).filter(([k]) => !/hash|token|secret/i.test(k)));
+  const strip = <T extends Record<string, unknown>>(r: T) => Object.fromEntries(Object.entries(r).filter(([k]) => !/hash|token|secret|backup|laststep|avatarkey/i.test(k)));
   res.setHeader('Content-Disposition', `attachment; filename="data-saya-masri-m-${new Date().toISOString().slice(0, 10)}.json"`);
   res.json({
     exportedAt: new Date().toISOString(), note: 'Salinan data pribadi Anda yang disimpan Masri-M. Dokumen foto (KTP, bukti) dapat diminta melalui Helpdesk.',

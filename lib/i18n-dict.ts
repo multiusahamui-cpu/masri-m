@@ -151,6 +151,19 @@ const id: Dict = {
   'sec.logoutAll': 'Keluar dari semua perangkat',
   'sec.logoutAllConfirm': 'Keluar dari semua perangkat termasuk perangkat ini? Semua perangkat tepercaya dicabut.', 'sec.stepTitle': 'Verifikasi diperlukan',
   'sec.stepLead': 'Demi keamanan, masukkan kode verifikasi untuk melanjutkan.',
+  // Profil Akun Saya
+  'prof.photo': 'Foto profil', 'prof.takeSelfie': 'Ambil selfie', 'prof.retake': 'Ganti foto', 'prof.capture': 'Jepret', 'prof.upload': 'Pilih foto',
+  'prof.removePhoto': 'Hapus foto', 'prof.photoNote': 'Foto disimpan privat (tidak bisa dibuka publik). Lokasi & data kamera dari foto dibuang otomatis.',
+  'prof.cameraDenied': 'Kamera tidak bisa dibuka. Pilih foto dari galeri.', 'prof.badImage': 'Gambar tidak bisa dibaca.', 'prof.personal': 'Data pribadi',
+  'prof.kycLocked': 'Data identitas sudah terverifikasi KYC. Perubahan identitas melalui cabang.', 'prof.gender': 'Jenis kelamin', 'prof.male': 'Laki-laki',
+  'prof.female': 'Perempuan', 'prof.divorced': 'Cerai hidup', 'prof.birthPlace': 'Tempat lahir', 'prof.idAddress': 'Alamat sesuai KTP',
+  'prof.domicile': 'Alamat domisili (tempat tinggal sekarang)', 'prof.domicileSame': 'Sama dengan alamat KTP', 'prof.village': 'Kelurahan/Desa',
+  'prof.district': 'Kecamatan', 'prof.province': 'Provinsi', 'prof.location': 'Lokasi domisili',
+  'prof.locationLead': 'Opsional. Membantu kurir & petugas survei menemukan rumah Anda. Diambil dari GPS perangkat hanya saat Anda menekan tombol, dan bisa dihapus kapan saja.',
+  'prof.useLocation': 'Pakai lokasi saya sekarang', 'prof.updateLocation': 'Perbarui lokasi', 'prof.removeLocation': 'Hapus lokasi',
+  'prof.viewMap': 'lihat peta', 'prof.geoSaved': 'Lokasi tersimpan.',
+  'prof.geoDenied': 'Izin lokasi ditolak atau sinyal GPS lemah. Aktifkan izin lokasi di browser lalu coba lagi.',
+  'prof.geoUnsupported': 'Browser ini tidak mendukung lokasi.',
 };
 
 const ms: Dict = {
@@ -297,6 +310,20 @@ const ms: Dict = {
   'sec.revoke': 'Tarik balik', 'sec.noDevices': 'Belum ada peranti dipercayai.', 'sec.logoutAll': 'Log keluar dari semua peranti',
   'sec.logoutAllConfirm': 'Log keluar dari semua peranti termasuk peranti ini? Semua peranti dipercayai ditarik balik.',
   'sec.stepTitle': 'Pengesahan diperlukan', 'sec.stepLead': 'Demi keselamatan, masukkan kod pengesahan untuk meneruskan.',
+  // Profil Akun Saya
+  'prof.photo': 'Foto profil', 'prof.takeSelfie': 'Ambil swafoto', 'prof.retake': 'Tukar foto', 'prof.capture': 'Tangkap', 'prof.upload': 'Pilih foto',
+  'prof.removePhoto': 'Padam foto',
+  'prof.photoNote': 'Foto disimpan secara peribadi (tidak boleh dibuka umum). Lokasi & data kamera dalam foto dibuang secara automatik.',
+  'prof.cameraDenied': 'Kamera tidak dapat dibuka. Pilih foto dari galeri.', 'prof.badImage': 'Gambar tidak dapat dibaca.', 'prof.personal': 'Maklumat peribadi',
+  'prof.kycLocked': 'Maklumat identiti sudah disahkan KYC. Perubahan identiti melalui cawangan.', 'prof.gender': 'Jantina', 'prof.male': 'Lelaki',
+  'prof.female': 'Perempuan', 'prof.divorced': 'Bercerai', 'prof.birthPlace': 'Tempat lahir', 'prof.idAddress': 'Alamat mengikut kad pengenalan',
+  'prof.domicile': 'Alamat kediaman (tempat tinggal sekarang)', 'prof.domicileSame': 'Sama dengan alamat kad pengenalan', 'prof.village': 'Kampung/Taman',
+  'prof.district': 'Daerah', 'prof.province': 'Negeri', 'prof.location': 'Lokasi kediaman',
+  'prof.locationLead': 'Pilihan. Membantu kurier & pegawai tinjauan mencari rumah anda. Diambil daripada GPS peranti hanya apabila anda menekan butang, dan boleh dipadam bila-bila masa.',
+  'prof.useLocation': 'Guna lokasi saya sekarang', 'prof.updateLocation': 'Kemas kini lokasi', 'prof.removeLocation': 'Padam lokasi',
+  'prof.viewMap': 'lihat peta', 'prof.geoSaved': 'Lokasi disimpan.',
+  'prof.geoDenied': 'Kebenaran lokasi ditolak atau isyarat GPS lemah. Benarkan lokasi dalam pelayar lalu cuba lagi.',
+  'prof.geoUnsupported': 'Pelayar ini tidak menyokong lokasi.',
 };
 
 const en: Dict = {
@@ -442,6 +469,19 @@ const en: Dict = {
   'sec.thisDevice': 'This device', 'sec.lastSeen': 'last {when}', 'sec.revoke': 'Remove', 'sec.noDevices': 'No trusted devices yet.',
   'sec.logoutAll': 'Sign out of all devices', 'sec.logoutAllConfirm': 'Sign out of all devices including this one? All trusted devices will be removed.',
   'sec.stepTitle': 'Verification required', 'sec.stepLead': 'For your security, enter a verification code to continue.',
+  // Profil Akun Saya
+  'prof.photo': 'Profile photo', 'prof.takeSelfie': 'Take a selfie', 'prof.retake': 'Change photo', 'prof.capture': 'Capture', 'prof.upload': 'Choose photo',
+  'prof.removePhoto': 'Remove photo',
+  'prof.photoNote': 'Your photo is stored privately (never public). Location & camera data in the photo are removed automatically.',
+  'prof.cameraDenied': 'Camera could not be opened. Choose a photo from your gallery.', 'prof.badImage': 'The image could not be read.',
+  'prof.personal': 'Personal details', 'prof.kycLocked': 'Identity details are KYC-verified. Identity changes go through your branch.', 'prof.gender': 'Gender',
+  'prof.male': 'Male', 'prof.female': 'Female', 'prof.divorced': 'Divorced', 'prof.birthPlace': 'Place of birth', 'prof.idAddress': 'Address on ID card',
+  'prof.domicile': 'Current residential address', 'prof.domicileSame': 'Same as ID card address', 'prof.village': 'Village/Neighbourhood',
+  'prof.district': 'District', 'prof.province': 'Province/State', 'prof.location': 'Home location',
+  'prof.locationLead': 'Optional. Helps couriers & survey officers find your home. Taken from your device GPS only when you press the button, and can be removed anytime.',
+  'prof.useLocation': 'Use my current location', 'prof.updateLocation': 'Update location', 'prof.removeLocation': 'Remove location', 'prof.viewMap': 'view map',
+  'prof.geoSaved': 'Location saved.', 'prof.geoDenied': 'Location permission denied or weak GPS signal. Allow location in your browser and try again.',
+  'prof.geoUnsupported': 'This browser does not support location.',
 };
 
 export const DICT: Record<'id' | 'ms' | 'en', Dict> = { id, ms, en };

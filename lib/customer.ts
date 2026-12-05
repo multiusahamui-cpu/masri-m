@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 
-export interface CustomerProfile { fullName: string; phone: string; email: string | null; city: string; address: string; customerNo: string; kycVerified: boolean; needsName: boolean; marketingOptIn?: boolean }
+export interface CustomerProfile { fullName: string; phone: string; email: string | null; city: string; address: string; customerNo: string; kycVerified: boolean; needsName: boolean; marketingOptIn?: boolean; avatarUrl?: string | null }
 export interface CustomerKyc { nik: string | null; birthDate: string | null; maritalStatus: string | null; dependents: number | null; occupation: string | null; employer: string | null; monthlyIncome: number | null }
 export interface CustomerSecurityFlags { needsPassword: boolean; hasPin: boolean; emailVerified: boolean }
 export interface CustomerMe { profile: CustomerProfile; kyc: CustomerKyc; security?: CustomerSecurityFlags }
