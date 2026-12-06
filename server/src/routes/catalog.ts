@@ -45,7 +45,7 @@ catalogRouter.get('/catalog/products', async (req, res) => {
   const where: SQL[] = [eq(products.status, 'active'), eq(productCategories.isActive, true)];
   if (q.category) where.push(z.uuid().safeParse(q.category).success ? eq(productCategories.id, q.category) : eq(productCategories.code, q.category.toUpperCase()));
   if (q.group) where.push(eq(productCategories.group, q.group));
-  if (q.search) { const s = `%${q.search}%`; where.push(or(ilike(products.name, s), ilike(products.brand, s))!); }
+  if (q.search) { const s = `%${q.search}%`; where.push(or(ilike(products.name, s), ilike(products.brand, s), ilike(products.sku, s))!); }
   if (q.featured) where.push(sql`${featuredRank(q.country)} is not null`);
   const cond = and(...where);
   const join = (qb: any) => qb.innerJoin(productCategories, eq(productCategories.id, products.categoryId))

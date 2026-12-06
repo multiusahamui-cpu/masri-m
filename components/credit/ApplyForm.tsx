@@ -48,7 +48,7 @@ export const ApplyForm: React.FC<Props> = ({ mode, fixedBranch, prefill, onSubmi
 
   const [prefilled, setPrefilled] = useState(false);
   // Pengajuan online wajib masuk Akun Saya (verifikasi nomor HP) + MFA; nomor HP = nomor akun
-  const me = useCustomer();
+  const me = useCustomer(mode === 'public');
   const [loginOpen, setLoginOpen] = useState(false);
   const { run: runStepUp, modal: stepUpModal } = useStepUp();
   const needLogin = mode === 'public' && me === null;

@@ -22,12 +22,14 @@ export const customerSession = {
   async logout() { await api.post('/customer/auth/logout').catch(() => undefined); current = null; emit(); },
 };
 
-export function useCustomer() {
+/** Sesi nasabah (Akun Saya). enabled=false (mis. formulir di dasbor staf): tidak memanggil /customer/me. */
+export function useCustomer(enabled = true) {
   const [c, setC] = useState<CustomerMe | null | undefined>(current);
   useEffect(() => {
+    if (!enabled) return;
     listeners.add(setC);
     if (current === undefined) customerSession.get().then(setC);
     return () => { listeners.delete(setC); };
-  }, []);
+  }, [enabled]);
   return c;
 }
