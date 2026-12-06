@@ -71,7 +71,7 @@ export function createApp() {
   });
   // Batas ukuran body: 200 KB, kecuali impor CSV rekening koran & migrasi kontrak (maks. 5 MB, khusus Bookkeeping)
   const jsonSmall = express.json({ limit: '200kb' }), jsonLarge = express.json({ limit: '6mb' });
-  app.use((req, res, next) => (/^\/api\/(bank\/accounts\/[\w-]+\/(preview|import)|accounting\/migration\/contracts)$/.test(req.path) ? jsonLarge : jsonSmall)(req, res, next));
+  app.use((req, res, next) => (/^\/api\/(bank\/accounts\/[\w-]+\/(preview|import)|accounting\/migration\/(contracts|opening\/\w+))$/.test(req.path) ? jsonLarge : jsonSmall)(req, res, next));
   app.use(cookieParser());
   app.use(originGuard);
   app.use('/api', rateLimit('global', 600, 60));

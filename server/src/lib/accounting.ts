@@ -32,7 +32,7 @@ export const wibDate = (d: Date = new Date()) => d.toLocaleDateString('sv-SE', {
 // Bagan akun standar
 // ---------------------------------------------------------------------------
 export const ACC = {
-  CASH: '1101', BANK: '1102', GATEWAY: '1103', AR_MURABAHAH: '1201', DEFERRED_MARGIN: '1202', SUPPLIER_CLAIM: '1203', INVENTORY: '1301', IN_TRANSIT: '1302', QUARANTINE: '1303',
+  CASH: '1101', BANK: '1102', GATEWAY: '1103', AR_MURABAHAH: '1201', DEFERRED_MARGIN: '1202', SUPPLIER_CLAIM: '1203', OTHER_AR: '1209', INVENTORY: '1301', IN_TRANSIT: '1302', QUARANTINE: '1303',
   VAT_IN: '1401', RAK: '1901',
   AP: '2101', DP_MURABAHAH: '2201', ORDER_ADVANCE: '2202', IQALAH_PAYABLE: '2203', WALLET: '2204', CHARITY: '2301', VAT_OUT: '2401',
   CAPITAL: '3101', RETAINED: '3201', OPENING: '3901',
@@ -53,6 +53,7 @@ const COA: [string, string, AccType, 'debit' | 'credit', string, string?][] = [
   ['1201', 'Piutang Murabahah', 'asset', 'debit', 'Piutang Murabahah', 'Sisa harga jual Murabahah yang belum diangsur'],
   ['1202', 'Margin Murabahah Ditangguhkan', 'asset', 'credit', 'Piutang Murabahah', 'Akun kontra piutang (PSAK 102): margin yang belum diakui'],
   ['1203', 'Piutang Klaim Pemasok', 'asset', 'debit', 'Piutang Lain-lain', 'Nilai barang rusak yang diklaim ke pemasok'],
+  ['1209', 'Piutang Lain-lain', 'asset', 'debit', 'Piutang Lain-lain', 'Piutang di luar Murabahah (karyawan, uang muka pemasok, titipan, dll.) — dari saldo awal / jurnal manual'],
   ['1301', 'Persediaan Barang Dagang', 'asset', 'debit', 'Persediaan'],
   ['1302', 'Persediaan dalam Perjalanan', 'asset', 'debit', 'Persediaan', 'Barang transfer antar kantor yang sudah dikirim, belum diterima'],
   ['1303', 'Persediaan Karantina (Rusak)', 'asset', 'debit', 'Persediaan', 'Barang rusak / retur menunggu keputusan: perbaiki, klaim pemasok, atau dihapus'],

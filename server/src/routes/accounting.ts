@@ -9,6 +9,7 @@ import { HttpError, parseBody } from '../lib/http.js';
 import { requireRole } from '../middleware/auth.js';
 import { writeAudit } from '../lib/audit.js';
 import { contractColumnHelp, contractTemplateCsv, importContracts } from '../lib/migration.js';
+import { OPENING_COLUMNS, OPENING_KINDS, importOpening, openingStatus, openingTemplateCsv, type OpeningKind } from '../lib/opening.js';
 import { ACC, charityNo, createManualJournal, ensureCoa, pendingCount, reverseJournal, syncJournals, wibDate } from '../lib/accounting.js';
 
 /** Akuntansi syariah: jurnal, buku besar, laporan keuangan, dana kebajikan, tutup periode. */
@@ -377,6 +378,32 @@ accountingRouter.post('/accounting/migration/contracts', BOOKKEEPER, async (req,
   if (r.committed) {
     await writeAudit(req, { action: 'migration.contracts_import', entityType: 'migration', entityId: b.cutoverDate,
       after: { cutoverDate: b.cutoverDate, imported: r.imported.length, skippedExisting: r.summary.exists, skippedPaidOff: r.summary.paidOff, outstanding: r.summary.outstanding, contracts: r.imported.map((i) => i.contractNo) } });
+  }
+  res.status(r.committed ? 201 : 200).json(r);
+});
+
+// Saldo awal kas & bank, stok, hutang pemasok, piutang lain-lain (lib/opening.ts)
+const openingKind = (v: unknown) => z.enum(OPENING_KINDS).parse(v) as OpeningKind;
+accountingRouter.get('/accounting/migration/opening/status', BOOKKEEPER, async (req, res) => {
+  res.json(await openingStatus(z.enum(['ID', 'MY', 'BN']).catch('ID').parse(String(req.query.country ?? 'ID').toUpperCase())));
+});
+accountingRouter.get('/accounting/migration/opening/:kind/template.csv', BOOKKEEPER, (req, res) => {
+  const kind = openingKind(req.params.kind);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="templat-saldo-awal-${kind}-masri-m.csv"`);
+  res.send(openingTemplateCsv(kind));
+});
+accountingRouter.get('/accounting/migration/opening/:kind/columns', BOOKKEEPER, (req, res) => {
+  res.json({ columns: OPENING_COLUMNS[openingKind(req.params.kind)].map(([key, required, help]) => ({ key, required, help })) });
+});
+accountingRouter.post('/accounting/migration/opening/:kind', BOOKKEEPER, async (req, res) => {
+  const kind = openingKind(req.params.kind);
+  const b = parseBody(z.object({ csv: z.string().min(10, 'File kosong').max(5_000_000, 'File terlalu besar (maks. 5 MB)'), cutoverDate: dateStr, commit: z.boolean().default(false) }), req.body);
+  if (b.cutoverDate > wibDate()) throw new HttpError(400, 'Tanggal saldo tidak boleh di masa depan');
+  const r = await importOpening(kind, b.csv, { cutoverDate: b.cutoverDate, commit: b.commit, actor: req.user! });
+  if (r.committed) {
+    await writeAudit(req, { action: `migration.opening_${kind}`, entityType: 'migration', entityId: b.cutoverDate,
+      after: { kind, cutoverDate: b.cutoverDate, imported: r.imported.length, skippedExisting: r.summary.exists, amount: r.summary.amount } });
   }
   res.status(r.committed ? 201 : 200).json(r);
 });

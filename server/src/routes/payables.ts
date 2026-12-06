@@ -58,7 +58,7 @@ payablesRouter.get('/payables/uninvoiced', AP, async (req, res) => {
     value: sql<number | null>`(select sum(i.qty * i.unit_cost)::float from goods_receipt_items i where i.receipt_id = ${goodsReceipts.id})`,
     missingCost: sql<boolean>`exists (select 1 from goods_receipt_items i where i.receipt_id = ${goodsReceipts.id} and i.unit_cost is null)` })
     .from(goodsReceipts).innerJoin(branches, eq(branches.id, goodsReceipts.branchId))
-    .where(and(eq(branches.countryCode, cc), sql`not exists (select 1 from supplier_invoices i where i.receipt_id = ${goodsReceipts.id} and i.status <> 'cancelled')`))
+    .where(and(eq(branches.countryCode, cc), sql`${goodsReceipts.grNo} not like 'SA-%'`, sql`not exists (select 1 from supplier_invoices i where i.receipt_id = ${goodsReceipts.id} and i.status <> 'cancelled')`))
     .orderBy(desc(goodsReceipts.createdAt)).limit(100);
   res.json({ receipts: rows });
 });
@@ -117,6 +117,6 @@ payablesRouter.get('/payables/aging', AP, async (req, res) => {
 
 // Penerimaan barang tanpa master pemasok (data lama) — untuk ditautkan
 payablesRouter.get('/payables/unlinked-receipts', AP, async (_req, res) => {
-  const rows = await db.select({ id: goodsReceipts.id, grNo: goodsReceipts.grNo, supplierName: goodsReceipts.supplierName }).from(goodsReceipts).where(isNull(goodsReceipts.supplierId)).limit(200);
+  const rows = await db.select({ id: goodsReceipts.id, grNo: goodsReceipts.grNo, supplierName: goodsReceipts.supplierName }).from(goodsReceipts).where(and(isNull(goodsReceipts.supplierId), sql`${goodsReceipts.grNo} not like 'SA-%'`)).limit(200);
   res.json({ receipts: rows });
 });

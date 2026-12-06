@@ -18,7 +18,7 @@ interface RowT extends Amounts { code: string; name: string; group: string }
 interface GroupT extends Amounts { group: string; rows: RowT[] }
 
 export const SOURCE_LABEL: Record<string, string> = {
-  stock: 'Persediaan', payment: 'Penerimaan', refund: 'Refund', expense: 'Biaya', shift: 'Shift kasir', charity: 'Dana kebajikan', manual: 'Manual', reversal: 'Pembalik', migration: 'Saldo awal migrasi',
+  stock: 'Persediaan', payment: 'Penerimaan', refund: 'Refund', expense: 'Biaya', shift: 'Shift kasir', charity: 'Dana kebajikan', manual: 'Manual', reversal: 'Pembalik', migration: 'Saldo awal kontrak', opening_cash: 'Saldo awal kas/bank', opening_ar: 'Saldo awal piutang', ap_invoice: 'Faktur pemasok',
 };
 const TYPE_LABEL: Record<string, string> = { asset: 'Aset', liability: 'Kewajiban', equity: 'Ekuitas', income: 'Pendapatan', expense: 'Beban' };
 const nf = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -627,10 +627,9 @@ const MIG_STATUS: Record<MigRow['status'], [string, string]> = {
   ok: ['Siap', 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'], error: ['Salah', 'bg-red-100 text-red-700'],
   exists: ['Sudah ada', 'bg-slate-100 text-slate-600'], paid_off: ['Lunas — dilewati', 'bg-slate-100 text-slate-600'],
 };
-const MigrationPage: React.FC = () => {
+const ContractMigration: React.FC<{ cutover: string; onDone: () => void }> = ({ cutover, onDone }) => {
   const [csv, setCsv] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
-  const [cutover, setCutover] = useState(today());
   const [res, setRes] = useState<MigResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -638,7 +637,7 @@ const MigrationPage: React.FC = () => {
   const run = async (commit: boolean, text = csv) => {
     if (!text) return;
     setBusy(true); setError(null);
-    try { setRes(await api.post<MigResult>('/accounting/migration/contracts', { csv: text, cutoverDate: cutover, commit })); }
+    try { setRes(await api.post<MigResult>('/accounting/migration/contracts', { csv: text, cutoverDate: cutover, commit })); if (commit) onDone(); }
     catch (e) { setError((e as ApiError).message); } finally { setBusy(false); }
   };
   const pick = async (f: File | undefined) => {
@@ -657,8 +656,8 @@ const MigrationPage: React.FC = () => {
   const s = res?.summary;
   return (
     <div className="space-y-4">
-      <PageHeader icon={<Upload className="w-6 h-6" />} title="Migrasi Kontrak Berjalan" subtitle="Pindahkan akad cicilan yang masih berjalan dari sistem manual: akad aktif + jadwal angsuran + jurnal saldo awal"
-        actions={<a className={btnSecondary} href="/api/accounting/migration/contracts/template.csv"><Download className="w-4 h-4" />Unduh templat (CSV)</a>} />
+      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-slate-600 dark:text-slate-300">Akad cicilan yang masih berjalan: akad aktif + jadwal angsuran + jurnal saldo awal piutang Murabahah.</p>
+        <a className={btnSecondary} href="/api/accounting/migration/contracts/template.csv"><Download className="w-4 h-4" />Unduh templat (CSV)</a></div>
       <Card className="p-4 space-y-3 text-sm">
         <ol className="list-decimal pl-5 space-y-1 text-slate-600 dark:text-slate-300">
           <li>Isi templat di Excel, satu baris per akad yang <b>belum lunas</b>. Simpan sebagai CSV.</li>
@@ -667,7 +666,6 @@ const MigrationPage: React.FC = () => {
           <li>Setelah semua baris valid, tekan <b>Impor</b>. Akad yang sudah pernah diimpor otomatis dilewati.</li>
         </ol>
         <div className="flex flex-wrap items-end gap-3">
-          <div><label className={labelCls}>Tanggal saldo</label><input type="date" className={inputCls} value={cutover} max={today()} onChange={(e) => { setCutover(e.target.value); setRes(null); }} /></div>
           <div><label className={labelCls}>File CSV</label><input type="file" accept=".csv,text/csv" className="text-sm" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} /></div>
           {csv && <button className={btnSecondary} disabled={busy} onClick={() => run(false)}><RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />Periksa ulang {fileName}</button>}
         </div>
@@ -716,6 +714,125 @@ const MigrationPage: React.FC = () => {
           </table>
         </Card>
       </>}
+    </div>
+  );
+};
+
+// Saldo awal kas & bank, stok, hutang pemasok, piutang lain-lain + ringkasan akun 3901
+interface OpRow { line: number; key: string; label: string; branchCode: string; currency: string; amount: number; status: 'ok' | 'error' | 'exists' | 'skip'; errors: string[]; warnings: string[] }
+interface OpResult { title: string; cutoverDate: string; rows: OpRow[]; committed: boolean; imported: { line: number; key: string; journalNo: string | null }[]; summary: { total: number; ok: number; errors: number; exists: number; skipped: number; amount: Record<string, number> } }
+interface OpStatus { currency: string; parts: { sourceType: string; label: string; entries: number; amount: number }[]; balance: number }
+const OP_STATUS: Record<OpRow['status'], [string, string]> = { ...MIG_STATUS, skip: ['Dilewati', 'bg-slate-100 text-slate-600'] } as Record<OpRow['status'], [string, string]>;
+const OP_INFO: Record<string, { what: string; journal: string; after: string }> = {
+  cash: { what: 'Saldo kas fisik tiap kantor dan saldo setiap rekening bank per tanggal saldo (sesuai hitung kas & rekening koran).', journal: 'Dr 1101 Kas / 1102 Bank · Cr 3901', after: 'Rekening bank sebaiknya sudah didaftarkan di Rekonsiliasi Bank agar mutasi berikutnya bisa dicocokkan.' },
+  stock: { what: 'Hasil stock opname per lokasi (Gudang Pusat & cabang) dengan harga pokok per unit. Produk harus sudah ada di katalog (boleh draft).', journal: 'Dokumen penerimaan SA-… · Dr 1301 Persediaan · Cr 3901 (bukan hutang)', after: 'Stok langsung bisa dijual, ditransfer, dan diopname; harga pokok menjadi dasar HPP rata-rata.' },
+  payable: { what: 'Faktur pemasok yang belum lunas, sebesar SISA hutangnya. Pemasok yang belum terdaftar dibuat otomatis bila nama diisi.', journal: 'Faktur AP-… · Dr 3901 · Cr 2101 Hutang Dagang', after: 'Dibayar lewat menu Hutang Pemasok seperti faktur biasa; muncul di umur hutang.' },
+  receivable: { what: 'Piutang di luar cicilan Murabahah: klaim ke pemasok, pinjaman karyawan, uang muka, titipan. Piutang cicilan nasabah lewat tab Kontrak Murabahah.', journal: 'Dr 1203 Klaim Pemasok / 1209 Piutang Lain-lain · Cr 3901', after: 'Pelunasan dicatat Bookkeeping dengan jurnal manual (Dr Kas/Bank · Cr 1209), atau potong tagihan pemasok untuk klaim.' },
+};
+const OpeningImport: React.FC<{ kind: string; cutover: string; onDone: () => void }> = ({ kind, cutover, onDone }) => {
+  const [csv, setCsv] = useState<string | null>(null);
+  const [fileName, setFileName] = useState('');
+  const [res, setRes] = useState<OpResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [onlyProblem, setOnlyProblem] = useState(false);
+  useEffect(() => { setRes(null); }, [cutover]);
+  const run = async (commit: boolean, text = csv) => {
+    if (!text) return;
+    setBusy(true); setError(null);
+    try { setRes(await api.post<OpResult>(`/accounting/migration/opening/${kind}`, { csv: text, cutoverDate: cutover, commit })); if (commit) onDone(); }
+    catch (e) { setError((e as ApiError).message); } finally { setBusy(false); }
+  };
+  const pick = async (f: File | undefined) => {
+    if (!f) return;
+    if (f.size > 5_000_000) { setError('File terlalu besar (maks. 5 MB)'); return; }
+    const text = await f.text();
+    setFileName(f.name); setCsv(text); setRes(null); run(false, text);
+  };
+  const commit = () => {
+    if (res && window.confirm(`Impor ${res.summary.ok} saldo ${res.title} per ${cutover}? Jurnal otomatis tidak bisa dibalik — koreksi lewat jurnal manual.`)) run(true);
+  };
+  const info = OP_INFO[kind];
+  const s = res?.summary;
+  const rows = res ? res.rows.filter((r) => !onlyProblem || r.status === 'error' || r.warnings.length) : [];
+  return (
+    <div className="space-y-4">
+      <Card className="p-4 space-y-2 text-sm">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="space-y-1 max-w-3xl"><p className="text-slate-700 dark:text-slate-200">{info.what}</p><p className="text-xs text-slate-500">Jurnal: {info.journal}. {info.after}</p></div>
+          <a className={btnSecondary} href={`/api/accounting/migration/opening/${kind}/template.csv`}><Download className="w-4 h-4" />Unduh templat (CSV)</a>
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <div><label className={labelCls}>File CSV</label><input type="file" accept=".csv,text/csv" className="text-sm" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} /></div>
+          {csv && <button className={btnSecondary} disabled={busy} onClick={() => run(false)}><RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />Periksa ulang {fileName}</button>}
+        </div>
+      </Card>
+      <ErrorBox message={error} onClose={() => setError(null)} />
+      {busy && !res && <Spinner />}
+      {res && s && <>
+        {res.committed
+          ? <Card className="p-4 border-green-300 bg-green-50 dark:bg-green-900/20"><p className="font-semibold text-green-800 dark:text-green-300 flex items-center gap-2"><CheckCircle2 className="w-5 h-5" />{res.imported.length} saldo {res.title} tersimpan per {res.cutoverDate}{s.exists ? ` · ${s.exists} sudah ada (dilewati)` : ''}</p></Card>
+          : <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <Stat label="Siap diimpor" value={`${s.ok} baris`} tone={s.ok ? 'ok' : undefined} />
+              <Stat label="Baris salah" value={String(s.errors)} tone={s.errors ? 'warn' : 'ok'} hint={`${s.exists} sudah ada · ${s.skipped} dilewati`} />
+              {(Object.entries(s.amount) as [string, number][]).map(([cur, v]) => <Stat key={cur} label={`Total ${res.title} (${cur})`} value={formatMoney(v, cur)} hint="cocokkan dengan buku lama" />)}
+            </div>}
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={onlyProblem} onChange={(e) => setOnlyProblem(e.target.checked)} />Hanya yang salah / perlu dicek</label>
+          {!res.committed && <button className={btnPrimary} disabled={busy || s.errors > 0 || s.ok === 0} onClick={commit}><Upload className="w-4 h-4" />{s.errors ? `Perbaiki ${s.errors} baris salah dulu` : `Impor ${s.ok} saldo`}</button>}
+        </div>
+        <Card className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 dark:bg-slate-900/40"><tr><Th>Baris</Th><Th>Kantor</Th><Th>Rincian</Th><Th right>Nilai</Th><Th>Status & catatan</Th></tr></thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+              {rows.map((r) => {
+                const done = res.imported.find((x) => x.line === r.line);
+                return (
+                  <tr key={r.line} className={r.status === 'error' ? 'bg-red-50 dark:bg-red-900/10' : ''}>
+                    <Td className="text-xs text-slate-500">{r.line}</Td><Td className="font-mono text-xs">{r.branchCode}</Td><Td>{r.label}</Td><Td right>{acct(r.amount)}</Td>
+                    <Td className="text-xs min-w-[16rem]">
+                      <span className={`inline-block px-2 py-0.5 rounded-full font-semibold ${OP_STATUS[r.status][1]}`}>{OP_STATUS[r.status][0]}</span>
+                      {r.errors.map((e, i) => <p key={`e${i}`} className="text-red-700 mt-0.5">✗ {e}</p>)}
+                      {r.warnings.map((w, i) => <p key={`w${i}`} className="text-amber-700 mt-0.5">! {w}</p>)}
+                      {done && <p className="text-green-700 mt-0.5">→ jurnal {done.journalNo}</p>}
+                    </Td>
+                  </tr>
+                );
+              })}
+              {!rows.length && <tr><Td colSpan={5} className="text-center text-slate-500 py-6">Tidak ada baris.</Td></tr>}
+            </tbody>
+          </table>
+        </Card>
+      </>}
+    </div>
+  );
+};
+
+const MIGRATION_TABS: [string, string][] = [['contracts', 'Kontrak Murabahah'], ['cash', 'Kas & Bank'], ['stock', 'Stok'], ['payable', 'Hutang Pemasok'], ['receivable', 'Piutang Lain-lain']];
+const MigrationPage: React.FC = () => {
+  const [tab, setTab] = useState('contracts');
+  const [cutover, setCutover] = useState(today());
+  const [country, setCountry] = useState(reportCountry);
+  const { data: st, reload } = useLoad<OpStatus>(`/accounting/migration/opening/status?country=${country}`);
+  return (
+    <div className="space-y-4">
+      <PageHeader icon={<Upload className="w-6 h-6" />} title="Migrasi & Saldo Awal" subtitle="Pindahkan posisi buku lama ke Masri-M: kontrak cicilan berjalan, kas & bank, stok, hutang pemasok, dan piutang lain-lain"
+        actions={<div><label className={labelCls}>Tanggal saldo (semua tab)</label><input type="date" className={inputCls} value={cutover} max={today()} onChange={(e) => setCutover(e.target.value)} /></div>} />
+      <Card className="p-4 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-semibold">Neraca pembuka — akun 3901 Saldo Awal Migrasi</p>
+          <select className={inputCls} value={country} onChange={(e) => setCountry(e.target.value)}>{Object.entries(COUNTRY_NAME).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        </div>
+        {!st ? <Spinner /> : !st.parts.length ? <p className="text-sm text-slate-500">Belum ada saldo awal yang diimpor.</p> : <>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 text-sm">
+            {st.parts.map((p) => <div key={p.sourceType} className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-700"><span>{p.label} <span className="text-slate-400">({p.entries})</span></span><span className="tabular-nums">{acct(p.amount)}</span></div>)}
+          </div>
+          <p className="text-sm">Saldo 3901 (= ekuitas pembuka menurut data yang diimpor): <b>{formatMoney(st.balance, st.currency)}</b></p>
+          <p className="text-xs text-slate-500">Setelah semua saldo masuk dan neraca cocok dengan buku lama, nolkan akun 3901 lewat menu Jurnal (jurnal manual): Dr 3901 · Cr 3101 Modal Disetor sebesar modal, sisanya Cr 3201 Laba Ditahan. Angka positif = saldo kredit (menambah ekuitas), negatif = debit.</p>
+        </>}
+      </Card>
+      <div className="flex flex-wrap gap-2">{MIGRATION_TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`px-3 py-1.5 rounded-full text-sm font-semibold border ${tab === k ? 'bg-masri-primary text-white border-masri-primary' : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300'}`}>{l}</button>)}</div>
+      {tab === 'contracts' ? <ContractMigration key={cutover} cutover={cutover} onDone={reload} /> : <OpeningImport key={tab} kind={tab} cutover={cutover} onDone={reload} />}
     </div>
   );
 };

@@ -128,7 +128,7 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'bs', label: 'Neraca', icon: React.createElement(Landmark) },
     { id: 'charity', label: 'Dana Kebajikan', icon: React.createElement(HeartHandshake) },
     { id: 'recon', label: 'Rekonsiliasi Piutang', icon: React.createElement(ListChecks) },
-    { id: 'migration', label: 'Migrasi Kontrak', icon: React.createElement(Upload) },
+    { id: 'migration', label: 'Migrasi & Saldo Awal', icon: React.createElement(Upload) },
     { id: 'payables', label: 'Hutang Pemasok', icon: React.createElement(Truck) },
     { id: 'bankrec', label: 'Rekonsiliasi Bank', icon: React.createElement(Landmark) },
     { id: 'claims', label: 'Klaim Pemasok', icon: React.createElement(ShieldAlert) },

@@ -70,6 +70,7 @@ export async function createInvoice(actor: AuthUser, p: { supplierId: string; re
   const [sup] = await db.select().from(suppliers).where(eq(suppliers.id, p.supplierId)).limit(1);
   if (!sup) throw new HttpError(404, 'Pemasok tidak ditemukan');
   const { receipt, country, value } = await receiptValue(p.receiptId);
+  if (receipt.grNo.startsWith('SA-')) throw new HttpError(409, `${receipt.grNo} adalah saldo awal stok — bukan pembelian, tidak difakturkan`);
   if (receipt.supplierId && receipt.supplierId !== sup.id) throw new HttpError(409, `${receipt.grNo} tercatat dari pemasok lain`);
   if (country !== sup.countryCode) throw new HttpError(409, 'Negara pemasok berbeda dengan kantor penerima barang');
   const [used] = await db.select({ id: supplierInvoices.id, no: supplierInvoices.invoiceNo }).from(supplierInvoices)
