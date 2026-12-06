@@ -34,7 +34,7 @@ export const wibDate = (d: Date = new Date()) => d.toLocaleDateString('sv-SE', {
 export const ACC = {
   CASH: '1101', BANK: '1102', GATEWAY: '1103', AR_MURABAHAH: '1201', DEFERRED_MARGIN: '1202', SUPPLIER_CLAIM: '1203', OTHER_AR: '1209', INVENTORY: '1301', IN_TRANSIT: '1302', QUARANTINE: '1303',
   VAT_IN: '1401', RAK: '1901',
-  AP: '2101', DP_MURABAHAH: '2201', ORDER_ADVANCE: '2202', IQALAH_PAYABLE: '2203', WALLET: '2204', CHARITY: '2301', VAT_OUT: '2401',
+  AP: '2101', CONSIGN_AP: '2102', DP_MURABAHAH: '2201', ORDER_ADVANCE: '2202', IQALAH_PAYABLE: '2203', WALLET: '2204', CHARITY: '2301', VAT_OUT: '2401',
   CAPITAL: '3101', RETAINED: '3201', OPENING: '3901',
   SALES: '4101', SALES_RETURN: '4102', MARGIN_INCOME: '4201', SHIPPING_INCOME: '4301', OTHER_INCOME: '4901',
   COGS: '5101', WARRANTY: '5102', INV_VARIANCE: '5103', CASH_VARIANCE: '5104', BANK_FEE: '6110',
@@ -60,6 +60,7 @@ const COA: [string, string, AccType, 'debit' | 'credit', string, string?][] = [
   ['1401', 'PPN / SST Masukan', 'asset', 'debit', 'Pajak Dibayar di Muka', 'Pajak atas faktur pemasok yang dapat dikreditkan'],
   ['1901', 'Rekening Antar Kantor (RAK)', 'asset', 'debit', 'Antar Kantor', 'Saldo antar Pusat & cabang; bernilai nol saat konsolidasi'],
   ['2101', 'Hutang Dagang (Pemasok)', 'liability', 'credit', 'Kewajiban Lancar'],
+  ['2102', 'Hutang Konsinyasi Belum Ditagih', 'liability', 'credit', 'Kewajiban Lancar', 'Barang titipan pemasok yang sudah terjual / terpakai, belum difakturkan pemasok'],
   ['2201', 'Uang Muka Murabahah', 'liability', 'credit', 'Kewajiban Lancar', 'Uang muka + ongkir yang diterima saat akad, sebelum barang diserahkan'],
   ['2202', 'Uang Muka Penjualan Tunai', 'liability', 'credit', 'Kewajiban Lancar', 'Order tunai yang sudah dibayar tetapi barang belum dikirim / diambil'],
   ['2203', 'Hutang Pengembalian Dana Iqalah', 'liability', 'credit', 'Kewajiban Lancar', 'Dana nasabah yang wajib dikembalikan atas pembatalan akad (iqalah)'],
@@ -173,9 +174,15 @@ async function fallbackCost(tx: Db, productId: string, country: string) {
 export async function unitCost(tx: Db, productId: string, at: Date, branchId: string) {
   const country = await branchCountry(branchId);
   const { rows: [c] } = await tx.execute<{ v: string | null }>(sql`
-    select sum(i.qty * i.unit_cost) / nullif(sum(i.qty), 0) as v
-    from goods_receipt_items i join goods_receipts g on g.id = i.receipt_id join branches b on b.id = g.branch_id
-    where i.product_id = ${productId} and i.unit_cost is not null and g.created_at <= ${at.toISOString()} and b.country_code = ${country}`);
+    select sum(q * c) / nullif(sum(q), 0) as v from (
+      select i.qty q, i.unit_cost c
+      from goods_receipt_items i join goods_receipts g on g.id = i.receipt_id join branches b on b.id = g.branch_id
+      where i.product_id = ${productId} and i.unit_cost is not null and g.created_at <= ${at.toISOString()} and b.country_code = ${country}
+      union all
+      -- barang konsinyasi yang dibeli dari pemasok saat terjual = pembelian
+      select s.qty, s.unit_cost from consignment_sales s join consignment_lots l on l.id = s.lot_id
+      where s.product_id = ${productId} and s.created_at <= ${at.toISOString()} and l.country_code = ${country}
+    ) x`);
   return c?.v != null ? r2(Number(c.v)) : fallbackCost(tx, productId, country);
 }
 
@@ -202,6 +209,10 @@ async function postStock(tx: Db, id: string) {
 
   // Harus diperiksa paling awal: mutasi karantina / iqalah bertipe 'adjustment' / 'return_in', tetapi nilainya
   // dijurnal oleh dokumen karantina / iqalah — tanpa ini persediaan terkredit dua kali.
+  // Barang titipan pemasok (konsinyasi) masuk / diretur: bukan milik Masri-M -> tidak mengubah persediaan
+  if (m.refType === 'consignment' || m.refType === 'consignment_return') {
+    return writeEntry(tx, { ...base, memo: `Barang konsinyasi ${m.refType === 'consignment' ? 'diterima' : 'diretur ke pemasok'} ${m.refNo} (${m.qty > 0 ? '+' : ''}${m.qty} unit) — titipan pemasok, tidak dijurnal`, lines: [] });
+  }
   if (m.refType === 'quarantine' || m.refType === 'iqalah') {
     // Nilai barang dijurnal oleh dokumen karantina / iqalah; mutasi stok cukup ditandai sudah diproses
     return writeEntry(tx, { ...base, memo: `Mutasi stok ${m.refNo} (${m.qty > 0 ? '+' : ''}${m.qty} unit) — dijurnal pada dokumen ${m.refType === 'iqalah' ? 'iqalah' : 'karantina'}`, lines: [] });

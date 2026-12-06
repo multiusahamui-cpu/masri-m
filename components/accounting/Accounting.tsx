@@ -18,7 +18,7 @@ interface RowT extends Amounts { code: string; name: string; group: string }
 interface GroupT extends Amounts { group: string; rows: RowT[] }
 
 export const SOURCE_LABEL: Record<string, string> = {
-  stock: 'Persediaan', payment: 'Penerimaan', refund: 'Refund', expense: 'Biaya', shift: 'Shift kasir', charity: 'Dana kebajikan', manual: 'Manual', reversal: 'Pembalik', migration: 'Saldo awal kontrak', opening_cash: 'Saldo awal kas/bank', opening_ar: 'Saldo awal piutang', ap_invoice: 'Faktur pemasok',
+  stock: 'Persediaan', payment: 'Penerimaan', refund: 'Refund', expense: 'Biaya', shift: 'Shift kasir', charity: 'Dana kebajikan', manual: 'Manual', reversal: 'Pembalik', migration: 'Saldo awal kontrak', opening_cash: 'Saldo awal kas/bank', opening_ar: 'Saldo awal piutang', ap_invoice: 'Faktur pemasok', consignment: 'Pembelian titipan (konsinyasi)',
 };
 const TYPE_LABEL: Record<string, string> = { asset: 'Aset', liability: 'Kewajiban', equity: 'Ekuitas', income: 'Pendapatan', expense: 'Beban' };
 const nf = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 });

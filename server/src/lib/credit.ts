@@ -500,7 +500,10 @@ onDownPaymentPaid(async (tx, p, actor) => {
   if (!plan) throw new HttpError(409, 'Rencana pengiriman akad tidak ditemukan');
   const [cust] = await tx.select().from(customers).where(eq(customers.id, a.customerId)).limit(1);
   const lg = await productLogistics(a.productId, a.qty);
+  // Akad berlaku: barang harus milik Masri-M — unit titipan pemasok (konsinyasi) yang diperlukan dibeli lebih dulu
+  const bought = await (await import('./consignment.js')).ensureOwnedForCredit(tx, a);
   await update(tx, a, { dpPaidAmount: p.amount, dpPaidAt: p.paidAt ?? new Date(), dpMethod: p.method, dpRef: p.proofRef ?? p.gatewayRef ?? p.paymentNo, status: 'contracted' });
+  if (bought) await event(tx, a, actor, 'consignment_bought', `${bought} unit barang titipan pemasok dibeli Masri-M untuk akad ini (konsinyasi)`);
   await createShipment(tx, {
     sourceType: 'credit', sourceId: a.id, sourceNo: a.contractNo!, branchId: a.branchId, fromBranchId: a.fulfillBranchId!, mode: plan.mode as DeliveryMode,
     recipientName: cust.fullName, recipientPhone: cust.phone ?? '', address: plan.address, city: plan.city, postalCode: plan.postalCode,

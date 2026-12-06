@@ -151,6 +151,11 @@ export const CONFIG_DEFINITIONS: ConfigDefinition[] = [
     description: 'Batas stok menipis untuk produk baru di cabang. Dapat diubah per produk per lokasi.',
     valueType: 'number', defaultValue: 2, min: 0, max: 1000, unit: 'unit',
   },
+  {
+    key: 'stock.consignment_sell_first', category: 'stock', label: 'Jual Barang Konsinyasi Lebih Dulu',
+    description: 'Mati (disarankan): stok milik sendiri terjual dulu; barang titipan baru dibeli dari pemasok saat stok sendiri habis, sisanya bisa diretur. Hidup: setiap penjualan tunai memakai barang titipan lebih dulu.',
+    valueType: 'boolean', defaultValue: false,
+  },
 
   // ----- Helpdesk -----
   {

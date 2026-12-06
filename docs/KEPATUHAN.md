@@ -62,6 +62,11 @@ Bawa dokumen berikut ke DPS:
       Mohon penetapan DPS atas akadnya — *wa'd* (janji jual) + titipan dana, atau *salam* (spesifikasi, harga, dan waktu
       penyerahan ditetapkan di muka; estimasi hari di aplikasi perlu dijadikan janji waktu yang jelas) — serta perlakuan
       bila barang terlambat melewati estimasi.
+- [ ] **Konsinyasi** (barang titipan pemasok, menu Barang Konsinyasi): barang tetap milik pemasok sampai terpakai.
+      Sistem membeli unit titipan dari pemasok (beli putus, harga titip yang disepakati) tepat saat stok milik sendiri
+      tidak cukup lagi — untuk penjualan tunai saat barang diserahkan, untuk akad Murabahah **sebelum** barang
+      diserahkan (saat akad berlaku). Mohon penetapan DPS: apakah cukup dengan pembelian saat penyerahan, atau penjualan
+      tunai barang titipan harus memakai akad *wakalah bil ujrah* (Masri-M sebagai agen pemasok dengan fee).
 - [ ] Opini/sertifikat kesesuaian syariah untuk ditampilkan di website.
 
 ## 4. Prosedur permintaan hak data pribadi (Helpdesk)

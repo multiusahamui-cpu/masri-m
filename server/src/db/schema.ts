@@ -1215,6 +1215,58 @@ export const supplierPayments = pgTable('supplier_payments', {
 }, (t) => [index('ap_pay_invoice_idx').on(t.invoiceId), check('ap_pay_amount_ck', sql`${t.amount} > 0`)]);
 
 // ===========================================================================
+// KONSINYASI (barang titipan pemasok) — lib/consignment.ts
+// Barang titipan ikut stok fisik (stock_levels) tetapi BUKAN milik Masri-M sampai terjual: tidak dijurnal saat diterima.
+// Saat keluar terjual (atau dipakai akad Murabahah), Masri-M membelinya dari pemasok (beli putus) -> consignment_sales.
+// ===========================================================================
+export const consignmentLots = pgTable('consignment_lots', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  lotNo: varchar('lot_no', { length: 24 }).notNull().unique(),
+  supplierId: uuid('supplier_id').notNull().references(() => suppliers.id),
+  countryCode: varchar('country_code', { length: 2 }).notNull(),
+  branchId: uuid('branch_id').notNull().references(() => branches.id),   // lokasi penerimaan
+  productId: uuid('product_id').notNull().references(() => products.id),
+  unitCost: numeric('unit_cost', { precision: 18, scale: 2, mode: 'number' }).notNull(), // harga konsinyasi (dibayar ke pemasok per unit terjual)
+  qtyIn: integer('qty_in').notNull(),
+  qtySold: integer('qty_sold').notNull().default(0),
+  qtyReturned: integer('qty_returned').notNull().default(0),
+  returnBy: varchar('return_by', { length: 10 }),                       // batas waktu retur barang tak laku (YYYY-MM-DD)
+  supplierRef: varchar('supplier_ref', { length: 64 }),
+  note: text('note'),
+  createdBy: uuid('created_by').notNull().references(() => users.id),
+  receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('consign_lot_product_idx').on(t.productId, t.countryCode), index('consign_lot_supplier_idx').on(t.supplierId),
+  check('consign_lot_qty_ck', sql`${t.qtyIn} > 0 and ${t.qtySold} >= 0 and ${t.qtyReturned} >= 0 and ${t.qtySold} + ${t.qtyReturned} <= ${t.qtyIn}`)]);
+
+/** Unit titipan yang dibeli Masri-M (terjual / dipakai akad / hilang). invoiceId terisi setelah ditagihkan pemasok. */
+export const consignmentSales = pgTable('consignment_sales', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  lotId: uuid('lot_id').notNull().references(() => consignmentLots.id),
+  supplierId: uuid('supplier_id').notNull().references(() => suppliers.id),
+  productId: uuid('product_id').notNull().references(() => products.id),
+  branchId: uuid('branch_id').notNull().references(() => branches.id),  // lokasi barang saat dibeli
+  qty: integer('qty').notNull(),
+  unitCost: numeric('unit_cost', { precision: 18, scale: 2, mode: 'number' }).notNull(),
+  amount: numeric('amount', { precision: 18, scale: 2, mode: 'number' }).notNull(),
+  reason: varchar('reason', { length: 16 }).notNull(),                 // sale | credit | loss
+  refType: varchar('ref_type', { length: 24 }), refId: text('ref_id'), refNo: varchar('ref_no', { length: 32 }),
+  invoiceId: uuid('invoice_id').references(() => supplierInvoices.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('consign_sale_supplier_idx').on(t.supplierId, t.invoiceId), index('consign_sale_ref_idx').on(t.refType, t.refId),
+  check('consign_sale_qty_ck', sql`${t.qty} > 0`)]);
+
+export const consignmentReturns = pgTable('consignment_returns', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  returnNo: varchar('return_no', { length: 24 }).notNull().unique(),
+  lotId: uuid('lot_id').notNull().references(() => consignmentLots.id),
+  branchId: uuid('branch_id').notNull().references(() => branches.id),
+  qty: integer('qty').notNull(),
+  note: text('note'),
+  createdBy: uuid('created_by').notNull().references(() => users.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [check('consign_ret_qty_ck', sql`${t.qty} > 0`)]);
+
+// ===========================================================================
 // REKONSILIASI REKENING KORAN
 // ===========================================================================
 export const bankAccounts = pgTable('bank_accounts', {
