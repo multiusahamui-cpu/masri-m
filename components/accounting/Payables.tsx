@@ -12,7 +12,7 @@ interface Supplier {
 }
 interface Invoice {
   id: string; invoiceNo: string; supplierId: string; supplier: string; supplierCode: string; supplierInvoiceNo: string; branchName: string; grNo: string | null;
-  invoiceDate: string; dueDate: string; currency: string; receiptValue: number | null; subtotal: number; tax: number; total: number; paidAmount: number; remaining: number;
+  invoiceDate: string; dueDate: string; currency: string; receiptValue: number | null; subtotal: number; tax: number; total: number; paidAmount: number; remaining: number; inSpb?: number; spbNos?: string | null; available?: number;
   status: string; note: string | null; bank: { bankName: string | null; accountNo: string | null; accountName: string | null };
   matchStatus: string | null; matchNote: string | null; attachmentKey: string | null; attachmentName: string | null;
 }
@@ -99,7 +99,9 @@ const Invoices: React.FC<{ country: string; readOnly?: boolean; onFlash: (m: str
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       {i.attachmentKey ? <a className="mr-2 text-xs text-masri-primary inline-flex items-center gap-1" href={`/api/payables/invoices/${i.id}/attachment`} target="_blank" rel="noreferrer"><Paperclip className="w-3 h-3" />scan</a>
                         : !readOnly && <label className="mr-2 text-xs text-slate-500 hover:text-masri-primary cursor-pointer inline-flex items-center gap-1" title="Unggah scan / PDF faktur pemasok"><Upload className="w-3 h-3" />scan<input type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => upload(i, e.target.files?.[0])} /></label>}
-                      {!readOnly && ['open', 'partial'].includes(i.status) && <button className={`${btnPrimary} inline-flex`} onClick={() => setPaying(i)}><Banknote className="w-4 h-4" />Buat SPB</button>}
+                      {!readOnly && ['open', 'partial'].includes(i.status) && ((i.available ?? i.remaining) > 0
+                        ? <button className={`${btnPrimary} inline-flex`} onClick={() => setPaying(i)}><Banknote className="w-4 h-4" />Buat SPB</button>
+                        : <span className="text-xs text-slate-500" title="Seluruh sisa faktur sudah masuk SPB yang berjalan">dalam {i.spbNos}</span>)}
                       {!readOnly && i.status === 'open' && i.paidAmount === 0 && <button className="ml-2 text-xs text-red-600 hover:underline inline-flex items-center gap-1" onClick={() => cancel(i)}><Ban className="w-3 h-3" />Batal</button>}
                     </td>
                   </tr>

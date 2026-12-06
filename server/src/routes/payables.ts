@@ -80,10 +80,14 @@ payablesRouter.get('/payables/invoices', AP, async (req, res) => {
   if (q.supplierId) where.push(eq(supplierInvoices.supplierId, q.supplierId));
   if (q.search) { const s = `%${q.search}%`; where.push(or(ilike(supplierInvoices.invoiceNo, s), ilike(supplierInvoices.supplierInvoiceNo, s), ilike(suppliers.name, s))!); }
   const rows = await db.select({ i: supplierInvoices, supplier: suppliers.name, supplierCode: suppliers.code, branchName: branches.name, grNo: goodsReceipts.grNo,
-    bankName: suppliers.bankName, accountNo: suppliers.accountNo, accountName: suppliers.accountName })
+    bankName: suppliers.bankName, accountNo: suppliers.accountNo, accountName: suppliers.accountName,
+    // Bagian faktur yang sudah masuk SPB berjalan (diajukan / disetujui, belum dibayar)
+    inSpb: sql<number>`coalesce((select sum(it.amount) from payment_order_items it join payment_orders o on o.id = it.spb_id where it.invoice_id = ${supplierInvoices.id} and o.status in ('submitted', 'approved')), 0)::float`,
+    spbNos: sql<string | null>`(select string_agg(distinct o.spb_no, ', ') from payment_order_items it join payment_orders o on o.id = it.spb_id where it.invoice_id = ${supplierInvoices.id} and o.status in ('submitted', 'approved'))` })
     .from(supplierInvoices).innerJoin(suppliers, eq(suppliers.id, supplierInvoices.supplierId)).innerJoin(branches, eq(branches.id, supplierInvoices.branchId))
     .leftJoin(goodsReceipts, eq(goodsReceipts.id, supplierInvoices.receiptId)).where(and(...where)).orderBy(asc(supplierInvoices.dueDate)).limit(300);
-  res.json({ invoices: rows.map((r) => ({ ...r.i, supplier: r.supplier, supplierCode: r.supplierCode, branchName: r.branchName, grNo: r.grNo, bank: { bankName: r.bankName, accountNo: r.accountNo, accountName: r.accountName }, remaining: Math.round((r.i.total - r.i.paidAmount) * 100) / 100 })) });
+  res.json({ invoices: rows.map((r) => ({ ...r.i, supplier: r.supplier, supplierCode: r.supplierCode, branchName: r.branchName, grNo: r.grNo, bank: { bankName: r.bankName, accountNo: r.accountNo, accountName: r.accountName }, remaining: Math.round((r.i.total - r.i.paidAmount) * 100) / 100,
+    inSpb: r.inSpb, spbNos: r.spbNos, available: Math.max(0, Math.round((r.i.total - r.i.paidAmount - r.inSpb) * 100) / 100) })) });
 });
 
 payablesRouter.get('/payables/invoices/:id', AP, async (req, res) => {

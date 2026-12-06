@@ -195,7 +195,12 @@ export const PaymentOrdersPanel: React.FC<{ country: string; onFlash: (m: string
   const [ref, setRef] = useState('');
   const cancel = async (s: SPB) => { const reason = window.prompt(`Alasan membatalkan ${s.spbNo}?`); if (!reason) return; try { await api.post(`/payment-orders/${s.id}/cancel`, { reason }); onFlash(`${s.spbNo} dibatalkan.`); reload(); } catch (e) { setError(errMsg(e)); } };
   const pay = async () => {
-    try { await api.post(`/payment-orders/${paying!.id}/pay`, { bankRef: ref }); onFlash(`${paying!.spbNo} dibayar (ref ${ref}).`); setPaying(null); setRef(''); reload(); } catch (e) { setError(errMsg(e)); }
+    try {
+      const r = await api.post<{ payments: { id: string }[] }>(`/payment-orders/${paying!.id}/pay`, { bankRef: ref });
+      // Bukti Pembayaran Pemasok dibuka otomatis (sama seperti pembayaran tunai di Kasir) untuk disimpan PDF / dikirim ke pemasok
+      r.payments?.forEach((p) => printDocument('ap_payment', p.id).catch(() => undefined));
+      onFlash(`${paying!.spbNo} dibayar (ref ${ref}). Bukti Pembayaran Pemasok dibuka untuk dicetak / disimpan PDF.`); setPaying(null); setRef(''); reload();
+    } catch (e) { setError(errMsg(e)); }
   };
   return (
     <>
@@ -241,10 +246,11 @@ export const SpbTable: React.FC<{ rows: SPB[]; country?: string; onPrint: (s: SP
 );
 
 /** Buat SPB dari faktur yang belum lunas (satu pemasok, satu kantor). */
-export const CreateSpbModal: React.FC<{ invoices: { id: string; invoiceNo: string; supplierInvoiceNo: string; supplierId: string; supplier: string; branchName: string; dueDate: string; remaining: number; matchStatus?: string | null; matchNote?: string | null }[]; first: string; country: string; onClose: () => void; onDone: (m: string) => void }> = ({ invoices, first, country, onClose, onDone }) => {
+export const CreateSpbModal: React.FC<{ invoices: { id: string; invoiceNo: string; supplierInvoiceNo: string; supplierId: string; supplier: string; branchName: string; dueDate: string; remaining: number; available?: number; matchStatus?: string | null; matchNote?: string | null }[]; first: string; country: string; onClose: () => void; onDone: (m: string) => void }> = ({ invoices, first, country, onClose, onDone }) => {
   const head = invoices.find((i) => i.id === first)!;
-  const same = invoices.filter((i) => i.supplierId === head.supplierId && i.branchName === head.branchName && i.remaining > 0);
-  const [sel, setSel] = useState<Record<string, string>>({ [head.id]: String(head.remaining) });
+  const avail = (i: { remaining: number; available?: number }) => i.available ?? i.remaining;
+  const same = invoices.filter((i) => i.supplierId === head.supplierId && i.branchName === head.branchName && avail(i) > 0);
+  const [sel, setSel] = useState<Record<string, string>>({ [head.id]: String(avail(head)) });
   const [method, setMethod] = useState<'transfer' | 'cash'>('transfer');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -264,10 +270,10 @@ export const CreateSpbModal: React.FC<{ invoices: { id: string; invoiceNo: strin
         <p className="text-slate-600 dark:text-slate-300">Pilih faktur yang dibayar. Di atas batas Parameter Bisnis, SPB wajib disetujui Business Manager sebelum dibayar.</p>
         <table className="w-full"><thead className={thead}><tr><Th /><Th>Faktur</Th><Th>Jatuh tempo</Th><Th right>Sisa</Th><Th right>Dibayar</Th></tr></thead>
           <tbody className={tbody}>{same.map((i) => (
-            <tr key={i.id}><td className="px-4 py-2"><input type="checkbox" checked={i.id in sel} onChange={(e) => { const n = { ...sel }; if (e.target.checked) n[i.id] = String(i.remaining); else delete n[i.id]; setSel(n); }} /></td>
+            <tr key={i.id}><td className="px-4 py-2"><input type="checkbox" checked={i.id in sel} onChange={(e) => { const n = { ...sel }; if (e.target.checked) n[i.id] = String(avail(i)); else delete n[i.id]; setSel(n); }} /></td>
               <td className="px-4 py-2">{i.invoiceNo}<span className="block text-xs text-slate-500">{i.supplierInvoiceNo}{i.matchStatus === 'variance' ? ` · ${i.matchNote}` : ''}</span></td><td className="px-4 py-2">{i.dueDate}</td>
-              <td className="px-4 py-2 text-right">{money(i.remaining, country)}</td>
-              <td className="px-4 py-2 text-right">{i.id in sel && <input type="number" min={1} max={i.remaining} className={`${inputCls.replace('w-full', '')} w-36 text-right`} value={sel[i.id]} onChange={(e) => setSel({ ...sel, [i.id]: e.target.value })} />}</td></tr>))}</tbody></table>
+              <td className="px-4 py-2 text-right">{money(avail(i), country)}</td>
+              <td className="px-4 py-2 text-right">{i.id in sel && <input type="number" min={1} max={avail(i)} className={`${inputCls.replace('w-full', '')} w-36 text-right`} value={sel[i.id]} onChange={(e) => setSel({ ...sel, [i.id]: e.target.value })} />}</td></tr>))}</tbody></table>
         <div className="grid grid-cols-2 gap-3">
           <div><label className={labelCls}>Cara bayar</label><select className={inputCls} value={method} onChange={(e) => setMethod(e.target.value as 'transfer' | 'cash')}><option value="transfer">Transfer bank (Bookkeeping)</option><option value="cash">Tunai (Kasir kantor ini)</option></select></div>
           <div><label className={labelCls}>Catatan{variance ? ' (wajib: ada faktur selisih PO)' : ''}</label><input className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} /></div>
