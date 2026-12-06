@@ -39,6 +39,9 @@ const viewFromHash = (): PageView | null => {
 };
 interface NavState { view: PageView; idx: number; y?: number; orderNo?: string; appNo?: string }
 const navState = () => (window.history.state ?? null) as NavState | null;
+/** Jadwal pemulihan posisi gulir yang masih berjalan — dibatalkan setiap pindah halaman. */
+let restoreTimers: ReturnType<typeof setTimeout>[] = [];
+const cancelRestore = () => { restoreTimers.forEach(clearTimeout); restoreTimers = []; };
 
 function App() {
   const { t } = useLocale();
@@ -57,6 +60,7 @@ function App() {
 
   /** Pindah halaman + catat di riwayat browser (replace = ganti entri sekarang, mis. setelah login). */
   const setView = (v: PageView, opts: { replace?: boolean; orderNo?: string; appNo?: string } = {}) => {
+    cancelRestore();
     const cur = navState();
     const url = `${window.location.pathname}${HASH[v] ? `#/${HASH[v]}` : ''}`;
     if (opts.replace || !cur) {
@@ -95,11 +99,12 @@ function App() {
       // Pulihkan posisi gulir setelah halaman tergambar. Beranda memuat banner & katalog bertahap sehingga tingginya
       // berubah beberapa saat -> dicek ulang sampai stabil; berhenti bila pengguna sudah menggulir sendiri.
       const y = st?.y ?? 0;
+      cancelRestore();
       let touched = false;
       const stop = () => { touched = true; };
       ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((ev) => window.addEventListener(ev, stop, { once: true, passive: true }));
-      [30, 200, 500, 900, 1500, 2200].forEach((ms) => setTimeout(() => { if (!touched && Math.abs(window.scrollY - y) > 30) window.scrollTo(0, y); }, ms));
-      setTimeout(() => ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((ev) => window.removeEventListener(ev, stop)), 2300);
+      restoreTimers = [30, 200, 500, 900, 1500, 2200].map((ms) => setTimeout(() => { if (!touched && Math.abs(window.scrollY - y) > 30) window.scrollTo(0, y); }, ms));
+      restoreTimers.push(setTimeout(() => ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((ev) => window.removeEventListener(ev, stop)), 2300));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
