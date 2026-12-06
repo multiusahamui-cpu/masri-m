@@ -24,9 +24,25 @@ import { AuthUser, PageView, RoleType } from './types';
 import { api } from './lib/api';
 import { useLocale } from './lib/i18n';
 
+/**
+ * Navigasi tercatat di riwayat browser: tombol back browser / gesture kembali di HP pindah ke halaman sebelumnya
+ * di dalam situs (bukan keluar), alamat #/… bisa dimuat ulang, dan posisi gulir beranda dipulihkan.
+ */
+const HASH: Partial<Record<PageView, string>> = {
+  home: '', checkout: 'keranjang', 'order-track': 'lacak', account: 'akun', service: 'layanan', promo: 'promo', about: 'tentang',
+  terms: 'syarat', privacy: 'privasi', careers: 'karir', 'credit-application': 'ajukan', 'credit-track': 'lacak-pengajuan', 'internal-portal': 'staf',
+};
+const viewFromHash = (): PageView | null => {
+  const h = window.location.hash.replace(/^#\/?/, '');
+  const hit = (Object.entries(HASH) as [PageView, string][]).find(([, v]) => v && v === h);
+  return hit ? hit[0] : null;
+};
+interface NavState { view: PageView; idx: number; y?: number; orderNo?: string; appNo?: string }
+const navState = () => (window.history.state ?? null) as NavState | null;
+
 function App() {
   const { t } = useLocale();
-  const [view, setView] = useState<PageView>('home');
+  const [view, setViewState] = useState<PageView>(() => viewFromHash() ?? 'home');
   const [activeRole, setActiveRole] = useState<RoleType | null>(null);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [creditPrefill, setCreditPrefill] = useState<ApplyPrefill | undefined>(undefined);
@@ -39,14 +55,50 @@ function App() {
   // Dark Mode State
   const [isDarkMode, setIsDarkMode] = useState(false);
 
-  // Tautan dari WhatsApp / email: ?lacak=ORD-... atau ?pengajuan=APP-...
+  /** Pindah halaman + catat di riwayat browser (replace = ganti entri sekarang, mis. setelah login). */
+  const setView = (v: PageView, opts: { replace?: boolean; orderNo?: string; appNo?: string } = {}) => {
+    const cur = navState();
+    const url = `${window.location.pathname}${HASH[v] ? `#/${HASH[v]}` : ''}`;
+    if (opts.replace || !cur) {
+      window.history.replaceState({ view: v, idx: cur?.idx ?? 0, orderNo: opts.orderNo, appNo: opts.appNo } satisfies NavState, '', url);
+    } else if (cur.view !== v || opts.orderNo || opts.appNo) {
+      window.history.replaceState({ ...cur, y: Math.round(window.scrollY) }, '');    // ingat posisi gulir halaman yang ditinggalkan
+      window.history.pushState({ view: v, idx: cur.idx + 1, orderNo: opts.orderNo, appNo: opts.appNo } satisfies NavState, '', url);
+    }
+    setViewState(v);
+    if (v !== 'home' && v !== cur?.view) window.scrollTo(0, 0);
+  };
+  /** Tombol "Kembali" di halaman: mundur di riwayat bila halaman sebelumnya bagian situs ini, selain itu ke beranda. */
+  const goBack = () => {
+    if ((navState()?.idx ?? 0) > 0) window.history.back();
+    else handleNavigate('home');
+  };
+
+  // Tautan dari WhatsApp / email: ?lacak=ORD-... atau ?pengajuan=APP-...; entri riwayat pertama
   useEffect(() => {
+    window.history.scrollRestoration = 'manual';
     const q = new URLSearchParams(window.location.search);
     const ord = q.get('lacak'), app = q.get('pengajuan');
-    if (ord) { setTrackOrderNo(ord); setView('order-track'); }
-    else if (app) { setTrackAppNo(app); setView('credit-track'); }
-    else if (q.has('akun')) setView('account');
-    if (ord || app || q.has('akun')) window.history.replaceState(null, '', window.location.pathname);
+    const initial: PageView = ord ? 'order-track' : app ? 'credit-track' : q.has('akun') ? 'account' : viewFromHash() ?? 'home';
+    if (ord) setTrackOrderNo(ord);
+    if (app) setTrackAppNo(app);
+    window.history.replaceState({ view: initial, idx: 0, orderNo: ord ?? undefined, appNo: app ?? undefined } satisfies NavState, '', `${window.location.pathname}${HASH[initial] ? `#/${HASH[initial]}` : ''}`);
+    setViewState(initial);
+    const onPop = (e: PopStateEvent) => {
+      const st = e.state as NavState | null;
+      const v = st?.view ?? viewFromHash() ?? 'home';
+      setViewState(v === 'dashboard' ? 'home' : v);
+      setTrackPhone(undefined);
+      if (st?.orderNo) setTrackOrderNo(st.orderNo);
+      if (st?.appNo) setTrackAppNo(st.appNo);
+      if (v === 'home') setActiveRole(null);
+      // Pulihkan posisi gulir setelah halaman tergambar (beranda memuat katalog dulu)
+      const y = st?.y ?? 0;
+      setTimeout(() => window.scrollTo(0, y), 60);
+      setTimeout(() => { if (Math.abs(window.scrollY - y) > 50) window.scrollTo(0, y); }, 600);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
   }, []);
 
   // Initialize Dark Mode from LocalStorage
@@ -99,13 +151,13 @@ function App() {
 
   const handleRoleSelect = (role: RoleType) => {
     setActiveRole(role);
-    setView('dashboard');
+    setView('dashboard', { replace: true });
   };
 
   const handleAuthenticated = (user: AuthUser) => {
     setAuthUser(user);
     setActiveRole(user.roleCode);
-    setView('dashboard');
+    setView('dashboard', { replace: true });
   };
 
   const handleLogout = () => {
@@ -137,7 +189,7 @@ function App() {
       <RoleLogin 
         onSelectRole={handleRoleSelect} 
         onAuthenticated={handleAuthenticated}
-        onBack={() => handleNavigate('home')} 
+        onBack={goBack} 
         isDarkMode={isDarkMode}
         toggleTheme={toggleTheme}
       />
@@ -145,19 +197,19 @@ function App() {
   }
 
   if (view === 'about') {
-    return <AboutPage onBack={() => handleNavigate('home')} />;
+    return <AboutPage onBack={goBack} />;
   }
 
   if (view === 'terms') {
-    return <LegalPage kind="terms" onBack={() => handleNavigate('home')} />;
+    return <LegalPage kind="terms" onBack={goBack} />;
   }
 
   if (view === 'privacy') {
-    return <LegalPage kind="privacy" onBack={() => handleNavigate('home')} />;
+    return <LegalPage kind="privacy" onBack={goBack} />;
   }
 
   if (view === 'careers') {
-    return <CareersPage onBack={() => handleNavigate('home')} />;
+    return <CareersPage onBack={goBack} />;
   }
 
   // Public Website Home & Sub-pages
@@ -209,16 +261,16 @@ function App() {
         {view === 'credit-application' && (
           <PublicCreditApplication
             prefill={creditPrefill}
-            onBack={() => handleNavigate('home')}
-            onTrack={(no) => { setTrackAppNo(no); setTrackPhone(undefined); setView('credit-track'); }}
+            onBack={goBack}
+            onTrack={(no) => { setTrackAppNo(no); setTrackPhone(undefined); setView('credit-track', { appNo: no }); }}
           />
         )}
-        {view === 'credit-track' && <PublicCreditTrack key={`${trackAppNo}-${trackPhone}`} initialAppNo={trackAppNo} initialPhone={trackPhone} onBack={() => handleNavigate('home')} />}
-        {view === 'service' && <ServicePage onBack={() => handleNavigate('home')} />}
-        {view === 'promo' && <PromoPage onBack={() => handleNavigate('home')} onApply={handleRegisterClick} onCheckout={() => setView('checkout')} />}
-        {view === 'checkout' && <CheckoutPage onBack={() => handleNavigate('home')} onTrack={(no) => { setTrackOrderNo(no); setTrackPhone(undefined); setView('order-track'); }} />}
-        {view === 'account' && <CustomerAccount onBack={() => handleNavigate('home')} onApply={() => handleRegisterClick()} />}
-        {view === 'order-track' && <OrderTrackPage key={`${trackOrderNo}-${trackPhone}`} initialOrderNo={trackOrderNo} initialPhone={trackPhone} onBack={() => handleNavigate('home')} />}
+        {view === 'credit-track' && <PublicCreditTrack key={`${trackAppNo}-${trackPhone}`} initialAppNo={trackAppNo} initialPhone={trackPhone} onBack={goBack} />}
+        {view === 'service' && <ServicePage onBack={goBack} />}
+        {view === 'promo' && <PromoPage onBack={goBack} onApply={handleRegisterClick} onCheckout={() => setView('checkout')} />}
+        {view === 'checkout' && <CheckoutPage onBack={goBack} onTrack={(no) => { setTrackOrderNo(no); setTrackPhone(undefined); setView('order-track', { orderNo: no }); }} />}
+        {view === 'account' && <CustomerAccount onBack={goBack} onApply={() => handleRegisterClick()} />}
+        {view === 'order-track' && <OrderTrackPage key={`${trackOrderNo}-${trackPhone}`} initialOrderNo={trackOrderNo} initialPhone={trackPhone} onBack={goBack} />}
       </main>
 
       <Footer onNavigate={handleNavigate} />
@@ -226,8 +278,8 @@ function App() {
       <VirtualAssistant
         onApply={(p) => handleRegisterClick(p)}
         onCheckout={() => setView('checkout')}
-        onTrackOrder={(no, phone) => { setTrackOrderNo(no || undefined); setTrackPhone(phone); setView('order-track'); window.scrollTo({ top: 0 }); }}
-        onTrackCredit={(no, phone) => { setTrackAppNo(no || undefined); setTrackPhone(phone); setView('credit-track'); window.scrollTo({ top: 0 }); }}
+        onTrackOrder={(no, phone) => { setTrackOrderNo(no || undefined); setTrackPhone(phone); setView('order-track', { orderNo: no || undefined }); }}
+        onTrackCredit={(no, phone) => { setTrackAppNo(no || undefined); setTrackPhone(phone); setView('credit-track', { appNo: no || undefined }); }}
       />
     </div>
   );

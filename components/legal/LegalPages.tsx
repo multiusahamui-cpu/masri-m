@@ -46,7 +46,8 @@ function DocBody({ doc }: { doc: LegalDoc }) {
 export const LegalPage: React.FC<{ kind: Kind; onBack: () => void }> = ({ kind, onBack }) => {
   const doc = useLegalDoc(kind);
   const { t } = useLocale();
-  useEffect(() => window.scrollTo(0, 0), [kind]);
+  // Kurung kurawal wajib: di Chrome baru scrollTo mengembalikan Promise -> React menganggapnya fungsi pembersih & macet
+  useEffect(() => { window.scrollTo(0, 0); }, [kind]);
   const Icon = kind === 'terms' ? FileText : Lock;
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-20">

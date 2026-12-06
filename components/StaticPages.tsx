@@ -98,7 +98,7 @@ const ConsentFooter = ({ type, onAgree }: { type: 'terms' | 'privacy', onAgree: 
 // --- Pages ---
 
 export const AboutPage = ({ onBack }: { onBack: () => void }) => {
-    useEffect(() => window.scrollTo(0,0), []);
+    useEffect(() => { window.scrollTo(0, 0); }, []);
     return (
         <div className="min-h-screen bg-slate-50 pb-20">
             <button onClick={onBack} className="fixed top-6 left-4 lg:left-8 z-50 bg-white/80 backdrop-blur p-3 rounded-full shadow-lg text-slate-700 hover:text-masri-primary hover:scale-110 transition-all border border-slate-200 group">
