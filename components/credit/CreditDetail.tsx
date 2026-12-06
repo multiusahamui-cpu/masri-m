@@ -390,7 +390,7 @@ const ContractBox: React.FC<{ d: Detail; money: (v: number | null | undefined) =
       <div className="grid grid-cols-2 gap-2">
         <select className={inputCls} value={channel} onChange={(e) => setChannel(e.target.value)}>
           <option value="cashier">Dibayar di Kasir cabang (tunai / transfer)</option>
-          <option value="va">Virtual Account (online)</option><option value="qris">QRIS (online)</option><option value="fpx">FPX (Malaysia)</option>
+          <option value="va">Virtual Account (online)</option><option value="qris">QRIS (online)</option>{a.currency === 'MYR' && <option value="fpx">FPX (Malaysia)</option>}
         </select>
         {channel === 'va' && <select className={inputCls} value={bank} onChange={(e) => setBank(e.target.value)}>{['bca', 'bni', 'bri', 'permata'].map((b) => <option key={b} value={b}>VA {b.toUpperCase()}</option>)}</select>}
       </div>

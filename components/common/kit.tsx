@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
 import { inputCls } from '../superadmin/ui';
+import { useActiveCountries } from '../../lib/active-countries';
 
 /** Komponen kecil yang dipakai modul Kelompok 2 (hutang pemasok, rekonsiliasi bank, karantina, iqalah, marketing). */
 export const CUR: Record<string, string> = { ID: 'IDR', MY: 'MYR', BN: 'BND' };
@@ -47,11 +48,16 @@ export const Flash: React.FC<{ msg: string | null; onClose?: () => void }> = ({ 
   </div>
 ) : null;
 
-export const CountrySelect: React.FC<{ value: string; onChange: (v: string) => void }> = ({ value, onChange }) => (
-  <select className={`${inputCls.replace("w-full", "")} w-40`} value={value} onChange={(e) => onChange(e.target.value)} aria-label="Negara">
-    {COUNTRIES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-  </select>
-);
+/** Pilihan negara (hanya negara aktif); disembunyikan bila hanya satu negara yang dilayani. */
+export const CountrySelect: React.FC<{ value: string; onChange: (v: string) => void }> = ({ value, onChange }) => {
+  const active = useActiveCountries();
+  if (active.length <= 1) return null;
+  return (
+    <select className={`${inputCls.replace("w-full", "")} w-40`} value={value} onChange={(e) => onChange(e.target.value)} aria-label="Negara">
+      {COUNTRIES.filter(([k]) => active.includes(k)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+    </select>
+  );
+};
 
 export const Th: React.FC<{ children?: React.ReactNode; right?: boolean }> = ({ children, right }) => <th className={`${right ? 'text-right' : 'text-left'} px-4 py-3 whitespace-nowrap`}>{children}</th>;
 export const thead = 'bg-slate-50 dark:bg-slate-900/50 text-slate-500 text-xs uppercase';

@@ -135,7 +135,7 @@ const BranchForm: React.FC<{ branch: Branch | null; countries: Country[]; onClos
           <div>
             <label className={labelCls}>Negara</label>
             <select className={inputCls} value={form.countryCode} onChange={set('countryCode')}>
-              {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+              {countries.filter((c) => c.isActive || c.code === form.countryCode).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
             </select>
           </div>
         </div>

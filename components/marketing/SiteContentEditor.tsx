@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useActiveCountries } from '../../lib/active-countries';
 import { ArrowDown, ArrowUp, Globe, Loader2, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { api, ApiError, qs } from '../../lib/api';
 import { Card, ErrorBox, PageHeader, inputCls, labelCls, btnPrimary, btnSecondary } from '../superadmin/ui';
@@ -14,6 +15,7 @@ const PLACEHOLDERS = '{cs_whatsapp} {company_name} {min_dp_pct} {max_financing} 
 /** Marketing: ubah konten website (cara memesan, FAQ, janji layanan, kebijakan) per negara & bahasa. */
 export const SiteContentEditor: React.FC<{ readOnly?: boolean }> = ({ readOnly }) => {
   const [country, setCountry] = useState('ID');
+  const active = useActiveCountries();
   const [lang, setLang] = useState('id');
   const [blocks, setBlocks] = useState<Block[] | null>(null);
   const [sel, setSel] = useState('faq');
@@ -56,7 +58,7 @@ export const SiteContentEditor: React.FC<{ readOnly?: boolean }> = ({ readOnly }
     <div className="space-y-6">
       <PageHeader icon={<Globe className="w-6 h-6" />} title="Konten Website" subtitle="Cara memesan, perbandingan tunai/cicilan, janji layanan, FAQ, dan kebijakan yang tampil di website nasabah." />
       <div className="flex flex-wrap gap-3 items-end">
-        <div><label className={labelCls}>Negara</label><select className={inputCls} value={country} onChange={(e) => setCountry(e.target.value)}><option value="ID">Indonesia</option><option value="MY">Malaysia</option><option value="BN">Brunei</option></select></div>
+        {active.length > 1 && <div><label className={labelCls}>Negara</label><select className={inputCls} value={country} onChange={(e) => setCountry(e.target.value)}>{active.map((k) => <option key={k} value={k}>{({ ID: 'Indonesia', MY: 'Malaysia', BN: 'Brunei' } as Record<string, string>)[k]}</option>)}</select></div>}
         <div><label className={labelCls}>Bahasa</label><select className={inputCls} value={lang} onChange={(e) => setLang(e.target.value)}><option value="id">Bahasa Indonesia</option><option value="ms">Bahasa Melayu</option><option value="en">English</option></select></div>
       </div>
       {!blocks ? <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-masri-primary" /></div> : (

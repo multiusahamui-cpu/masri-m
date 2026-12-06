@@ -8,6 +8,13 @@ import { HttpError } from '../lib/http.js';
 export const publicConfigRouter = Router();
 
 /** Parameter yang boleh dibaca website publik (keranjang, simulasi cicilan). */
+/** Negara yang sedang dilayani (diaktifkan Super Admin). Website hanya menampilkan pilihan negara ini. */
+publicConfigRouter.get('/countries/active', async (_req, res) => {
+  const rows = await db.select({ code: countries.code, name: countries.name, currency: countries.currency }).from(countries).where(eq(countries.isActive, true));
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json({ countries: rows });
+});
+
 publicConfigRouter.get('/config/public', async (req, res) => {
   const country = z.string().length(2).toUpperCase().catch('ID').parse(req.query.country ?? 'ID');
   const [c] = await db.select().from(countries).where(eq(countries.code, country)).limit(1);

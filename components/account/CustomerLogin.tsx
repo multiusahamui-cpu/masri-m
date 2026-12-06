@@ -4,6 +4,7 @@ import { api, ApiError } from '../../lib/api';
 import { customerSession } from '../../lib/customer';
 import { Modal, ErrorBox, inputCls, labelCls, btnPrimary, btnSecondary } from '../superadmin/ui';
 import { COUNTRIES, useLocale, type Country } from '../../lib/i18n';
+import { useActiveCountries } from '../../lib/active-countries';
 import { ConsentText } from '../legal/LegalPages';
 import { ChallengeHint, CodeInput, passwordOk } from './Security';
 
@@ -21,6 +22,7 @@ export const CustomerLogin: React.FC<{ onClose: () => void; onDone: () => void }
   const { t } = L;
   const [mode, setMode] = useState<Mode>('password');
   const [country, setCountry] = useState<Country>(L.country);
+  const active = useActiveCountries();
   const ci = COUNTRIES.find((c) => c.code === country)!;
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -73,7 +75,7 @@ export const CustomerLogin: React.FC<{ onClose: () => void; onDone: () => void }
 
   const phoneField = (onEnter: () => void) => (
     <div><label className={labelCls}>{t('common.phone')}</label>
-      <div className="flex gap-2"><select className={`${inputCls.replace('w-full', '')} w-28 shrink-0`} value={country} onChange={(e) => setCountry(e.target.value as Country)} aria-label={t('locale.country')}>{COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.flag} {c.dial}</option>)}</select>
+      <div className="flex gap-2"><select className={`${inputCls.replace('w-full', '')} w-28 shrink-0`} value={country} onChange={(e) => setCountry(e.target.value as Country)} aria-label={t('locale.country')}>{COUNTRIES.filter((c) => active.includes(c.code)).map((c) => <option key={c.code} value={c.code}>{c.flag} {c.dial}</option>)}</select>
         <div className="relative flex-1"><Smartphone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input autoFocus className={`${inputCls} pl-9`} inputMode="tel" autoComplete="tel" placeholder={ci.phoneHint} value={phone} onChange={(e) => setPhone(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && onEnter()} /></div></div></div>
   );

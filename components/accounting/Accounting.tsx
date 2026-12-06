@@ -4,6 +4,7 @@ import {
   CheckCircle2, LayoutDashboard, Trash2, FileSpreadsheet, Upload, Printer, Waves, PieChart,
 } from 'lucide-react';
 import { api, ApiError, qs } from '../../lib/api';
+import { useActiveCountries } from '../../lib/active-countries';
 import { formatMoney } from '../../lib/format';
 import { AuthUser } from '../../types';
 import { Card, ErrorBox, Modal, PageHeader, Spinner, formatDateTime, inputCls, labelCls, btnPrimary, btnSecondary } from '../superadmin/ui';
@@ -67,7 +68,14 @@ function useLoad<T>(path: string | null) {
 
 interface Filter { from: string; to: string; branchId: string; country?: string }
 const CUR: Record<string, string> = { ID: 'IDR', MY: 'MYR', BN: 'BND' };
-const COUNTRY_NAME: Record<string, string> = { ID: 'Indonesia (IDR)', MY: 'Malaysia (MYR)', BN: 'Brunei (BND)' };
+const COUNTRY_NAME_ALL: Record<string, string> = { ID: 'Indonesia (IDR)', MY: 'Malaysia (MYR)', BN: 'Brunei (BND)' };
+/** Pilihan negara laporan: hanya negara aktif; tidak ditampilkan bila hanya satu. */
+const CountryPicker: React.FC<{ value: string; onChange: (v: string) => void; label?: boolean }> = ({ value, onChange, label }) => {
+  const active = useActiveCountries();
+  if (active.length <= 1) return null;
+  const sel = <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>{active.map((k) => <option key={k} value={k}>{COUNTRY_NAME_ALL[k]}</option>)}</select>;
+  return label ? <div><label className={labelCls}>Negara</label>{sel}</div> : sel;
+};
 /** Negara laporan (satu mata uang) — diingat antarhalaman selama sesi. */
 let reportCountry = 'ID';
 const fmtCur = (v: number | null | undefined, country = reportCountry) => formatMoney(v, CUR[country] ?? 'IDR');
@@ -79,8 +87,7 @@ const Filters: React.FC<{ f: Filter; set: (f: Filter) => void; currentUser: Auth
     <>
     <p className="hidden print:block text-sm text-slate-600">{asOf ? `Per tanggal ${f.to}` : `Periode ${f.from} s.d. ${f.to}`} · {f.branchId ? (branches.find((b) => b.id === f.branchId)?.name ?? '') : 'Konsolidasi semua kantor'} · dicetak {new Date().toLocaleString('id-ID')}</p>
     <Card className="p-4 flex flex-wrap items-end gap-3 print:hidden">
-      {!lockBranch && <div><label className={labelCls}>Negara</label><select className={inputCls} value={country} onChange={(e) => { reportCountry = e.target.value; set({ ...f, country: e.target.value, branchId: '' }); }}>
-        {Object.entries(COUNTRY_NAME).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>}
+      {!lockBranch && <CountryPicker label value={country} onChange={(v) => { reportCountry = v; set({ ...f, country: v, branchId: '' }); }} />}
       {!asOf && <div><label className={labelCls}>Dari</label><input type="date" className={inputCls} value={f.from} onChange={(e) => set({ ...f, from: e.target.value })} /></div>}
       {!noDate && <div><label className={labelCls}>{asOf ? 'Per tanggal' : 'Sampai'}</label><input type="date" className={inputCls} value={f.to} onChange={(e) => set({ ...f, to: e.target.value })} /></div>}
       <div className="min-w-[220px]"><label className={labelCls}>Kantor</label>
@@ -161,7 +168,7 @@ const AccountingDashboard: React.FC<{ currentUser: AuthUser; canEdit: boolean; o
     <div className="space-y-4">
       <PageHeader icon={<LayoutDashboard className="w-6 h-6" />} title="Akuntansi Syariah" subtitle="Jurnal otomatis dari transaksi operasional (PSAK 102 Murabahah) · konsolidasi per negara (satu mata uang)"
         actions={<>
-          <select className={inputCls} value={country} onChange={(e) => { reportCountry = e.target.value; setCountry(e.target.value); }}>{Object.entries(COUNTRY_NAME).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          <CountryPicker value={country} onChange={(v) => { reportCountry = v; setCountry(v); }} />
           {canEdit && <button className={btnSecondary} onClick={sync} disabled={busy}><RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />Posting sekarang</button>}
         </>} />
       <ErrorBox message={error} onClose={() => setError(null)} />
@@ -886,7 +893,7 @@ const MigrationPage: React.FC = () => {
       <Card className="p-4 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-semibold">Neraca pembuka — akun 3901 Saldo Awal Migrasi</p>
-          <select className={inputCls} value={country} onChange={(e) => setCountry(e.target.value)}>{Object.entries(COUNTRY_NAME).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          <CountryPicker value={country} onChange={setCountry} />
         </div>
         {!st ? <Spinner /> : !st.parts.length ? <p className="text-sm text-slate-500">Belum ada saldo awal yang diimpor.</p> : <>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 text-sm">

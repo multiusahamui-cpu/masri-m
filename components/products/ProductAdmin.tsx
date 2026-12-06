@@ -227,7 +227,7 @@ const ProductForm: React.FC<{ id: string | null; categories: ProductCategory[]; 
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {countries.map((c) => (
+            {countries.filter((c) => c.isActive).map((c) => (
               <div key={c.code}><label className={labelCls}>Harga tunai {c.name} ({c.currency}){c.code === 'ID' && ' *'}</label>
                 <input type="number" min={0} className={inputCls} value={prices[c.code] ?? ''} onChange={(e) => setPrices({ ...prices, [c.code]: e.target.value })} />
                 {c.code === 'ID' && prices.ID && <p className="text-xs text-slate-500 mt-1">{formatMoney(Number(prices.ID))}</p>}

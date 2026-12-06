@@ -286,7 +286,7 @@ const UserFormModal: React.FC<FormProps> = ({ user, isSelf, roles, countries, br
           <div>
             <label className={labelCls}>Negara</label>
             <select className={inputCls} value={form.countryCode} onChange={set('countryCode')}>
-              {countries.map((c) => <option key={c.code} value={c.code}>{c.name}{c.isActive ? '' : ' (belum aktif)'}</option>)}
+              {countries.filter((c) => c.isActive || c.code === form.countryCode).map((c) => <option key={c.code} value={c.code}>{c.name}{c.isActive ? '' : ' (belum aktif)'}</option>)}
             </select>
           </div>
         </div>
