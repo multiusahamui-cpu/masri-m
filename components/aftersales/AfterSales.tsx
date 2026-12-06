@@ -41,7 +41,7 @@ const RETURN_STATUS: Record<string, [string, string]> = {
 const RESOLUTION: Record<string, string> = { replace: 'Ganti barang', refund: 'Pengembalian dana', repair: 'Perbaikan (garansi)' };
 const REASONS: Record<string, string> = { damaged: 'Rusak saat diterima', wrong_item: 'Barang tidak sesuai pesanan', defect: 'Cacat / tidak berfungsi (garansi)', other: 'Lainnya' };
 const SRC: Record<string, string> = { order: 'Order tunai', credit: 'Akad kredit', return: 'Retur' };
-const SOURCE_STATUS: Record<string, string> = { awaiting_payment: 'menunggu pembayaran', fulfilling: 'dibayar, menunggu pengiriman', completed: 'selesai (barang diterima)', cancelled: 'dibatalkan', expired: 'kedaluwarsa', contracted: 'akad, barang belum diterima', active: 'pembiayaan berjalan', paid_off: 'lunas', approved: 'disetujui, belum akad' };
+const SOURCE_STATUS: Record<string, string> = { awaiting_payment: 'menunggu pembayaran', paid: 'pre-order dibayar, menunggu barang', fulfilling: 'dibayar, menunggu pengiriman', completed: 'selesai (barang diterima)', cancelled: 'dibatalkan', expired: 'kedaluwarsa', contracted: 'akad, barang belum diterima', active: 'pembiayaan berjalan', paid_off: 'lunas', approved: 'disetujui, belum akad' };
 
 const Badge: React.FC<{ map: Record<string, [string, string]>; s: string }> = ({ map, s }) => <span className={`px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${map[s]?.[1] ?? ''}`}>{map[s]?.[0] ?? s}</span>;
 const Chip: React.FC<{ on: boolean; onClick: () => void; children: React.ReactNode }> = ({ on, onClick, children }) => (

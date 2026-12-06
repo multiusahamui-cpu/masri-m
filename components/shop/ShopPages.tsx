@@ -10,7 +10,8 @@ import { ConsentText } from '../legal/LegalPages';
 
 interface Option { mode: 'internal' | 'partner' | 'pickup'; label: string; courierCode?: string; service?: string; etd: string; fee: number; note?: string }
 interface Quote { currency: string; subtotal: number; tax: number; available: boolean; from: { name: string; city: string } | null; options: Option[]; courierNote?: string | null;
-  split?: boolean; locations?: string[]; promo?: { code: string; discount: number; tax: number; error: string | null } | null }
+  split?: boolean; locations?: string[]; promo?: { code: string; discount: number; tax: number; error: string | null } | null;
+  preorder?: { eta: string; items: { productId: string; name: string; qty: number; leadDays: number }[] } | null }
 
 export const Shell: React.FC<{ title: string; subtitle?: string; onBack: () => void; children: React.ReactNode; wide?: boolean }> = ({ title, subtitle, onBack, children, wide }) => (
   <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pt-24 pb-20 px-4">
@@ -51,7 +52,7 @@ export const CheckoutPage: React.FC<{ onBack: () => void; onTrack: (orderNo: str
   const [quote, setQuote] = useState<Quote | null>(null);
   const [opt, setOpt] = useState('');
   const [cust, setCust] = useState({ fullName: '', phone: '', email: '' });
-  const { t, country, info, money: fmt, lang } = useLocale();
+  const { t, country, info, money: fmt, lang, date: fmtDate } = useLocale();
   const [pay, setPay] = useState<'va' | 'qris' | 'fpx' | 'cashier'>('cashier');
   const [note, setNote] = useState('');
   const [promoInput, setPromoInput] = useState(() => cart.pendingPromo() ?? '');
@@ -139,7 +140,13 @@ export const CheckoutPage: React.FC<{ onBack: () => void; onTrack: (orderNo: str
                 <h3 className="font-bold text-slate-800 dark:text-white">{t('checkout.delivery')} {quote.from && <span className="text-sm font-normal text-slate-500">· {t('checkout.from', { name: quote.from.name })}</span>}</h3>
                 {!quote.available && <p className="text-sm text-red-600">{t('checkout.noStock')}</p>}
                 {quote.courierNote && <p className="text-xs text-amber-700">{trDelivery(quote.courierNote, lang)}</p>}
-                {quote.split && <p className="text-xs text-blue-700 dark:text-blue-300">{t('shop.split', { locations: (quote.locations ?? []).join(', ') })}</p>}
+                {quote.split && !quote.preorder && <p className="text-xs text-blue-700 dark:text-blue-300">{t('shop.split', { locations: (quote.locations ?? []).join(', ') })}</p>}
+                {quote.preorder && (
+                  <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-sm space-y-1">
+                    <p className="font-semibold text-amber-800 dark:text-amber-200">{t('checkout.preorder', { items: quote.preorder.items.map((i) => `${i.name} × ${i.qty}`).join(', '), date: fmtDate(quote.preorder.eta) })}</p>
+                    <p className="text-xs text-amber-800/80 dark:text-amber-200/80">{t('checkout.preorderTerms')}</p>
+                  </div>
+                )}
                 <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
                   {quote.options.map((o) => (
                     <label key={optKey(o)} className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer ${opt === optKey(o) ? 'border-masri-primary bg-masri-light/60 dark:bg-emerald-900/20' : 'border-slate-200 dark:border-slate-700'}`}>
@@ -262,9 +269,10 @@ export const PaymentBox: React.FC<{ payment: PayInfo | null; total: number; curr
 
 interface OrderTrack {
   orderNo: string; status: string; statusLabel: string; currency: string; subtotal: number; tax: number; shippingFee: number; total: number; expiresAt: string; createdAt: string;
-  items: { name: string; qty: number; unitPrice: number }[];
+  items: { name: string; qty: number; unitPrice: number; backorderQty?: number }[];
   payments: (PayInfo & { status: string; expiresAt: string | null })[];
   shipment: ShipmentPublic | null; branch: { name: string; address: string; phone: string | null };
+  isPreorder?: boolean; preorderEta?: string | null;
 }
 export interface ShipmentPublic {
   shipmentNo: string; status: string; mode: string; modeLabel: string; trackingNo: string | null; scheduledDate: string | null; scheduledSlot: string | null;
@@ -328,11 +336,13 @@ export const OrderTrackPage: React.FC<{ onBack: () => void; initialOrderNo?: str
           <div className="p-4 rounded-xl bg-masri-light dark:bg-emerald-900/20"><p className="text-sm text-slate-500">{t.orderNo} · {L.date(t.createdAt, true)}</p>
             <p className="text-xl font-bold text-masri-dark dark:text-emerald-200">{L.t(`order.status.${t.status}`) === `order.status.${t.status}` ? t.statusLabel : L.t(`order.status.${t.status}`)}</p><p className="text-sm text-slate-600 dark:text-slate-300">{t.branch.name}</p></div>
           <table className="w-full text-sm"><tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-            {t.items.map((i) => <tr key={i.name}><td className="py-1">{i.name} × {i.qty}</td><td className="text-right">{L.money(i.unitPrice * i.qty, t.currency)}</td></tr>)}
+            {t.items.map((i) => <tr key={i.name}><td className="py-1">{i.name} × {i.qty}{t.status === 'paid' && !!i.backorderQty && <span className="ml-1 text-xs text-amber-700">({L.t('order.backorder', { n: i.backorderQty })})</span>}</td><td className="text-right">{L.money(i.unitPrice * i.qty, t.currency)}</td></tr>)}
             {!!t.tax && <tr><td className="py-1 text-slate-500">{L.t('tax.' + ({ IDR: 'ID', MYR: 'MY', BND: 'BN' }[t.currency] ?? 'ID'))}</td><td className="text-right">{L.money(t.tax, t.currency)}</td></tr>}
             <tr><td className="py-1 text-slate-500">{L.t('common.shipping')}</td><td className="text-right">{L.money(t.shippingFee, t.currency)}</td></tr>
             <tr className="font-bold"><td className="py-1">{L.t('common.total')}</td><td className="text-right">{L.money(t.total, t.currency)}</td></tr>
           </tbody></table>
+          {t.status === 'paid' && <p className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-sm text-amber-800 dark:text-amber-200">{L.t('order.preorderWaiting', { date: t.preorderEta ? L.date(t.preorderEta) : '-' })}</p>}
+          {t.status === 'awaiting_payment' && t.isPreorder && t.preorderEta && <p className="text-sm text-amber-700">{L.t('checkout.preorder', { items: t.items.filter((i) => i.backorderQty).map((i) => `${i.name} × ${i.backorderQty}`).join(', '), date: L.date(t.preorderEta) })}</p>}
           {t.status === 'awaiting_payment' && <PaymentBox payment={pending ?? null} total={t.total} currency={t.currency} expiresAt={t.expiresAt} onPaid={load} />}
           {t.payments.filter((p) => p.status === 'paid').map((p) => (
             <button key={p.paymentNo} className={btnSecondary} onClick={() => printReceipt(p.paymentNo, phone).catch((e) => setError((e as Error).message))}><Printer className="w-4 h-4" />{L.t('common.receipt')} {p.paymentNo}</button>

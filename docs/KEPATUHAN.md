@@ -56,6 +56,12 @@ Bawa dokumen berikut ke DPS:
 - [ ] *Ibra'* pelunasan dipercepat (default 50% sisa margin) — dijanjikan di akad atau diberikan sebagai kebijakan.
 - [ ] Pengakuan pendapatan margin secara proporsional terhadap kas angsuran (PSAK 102).
 - [ ] Retur/pembatalan setelah serah terima.
+- [ ] **Pre-order tunai** (produk yang stoknya habis, dibuka per produk oleh System Admin): nasabah membayar penuh di muka,
+      dana dibukukan sebagai **uang muka penjualan (2202)**, bukan pendapatan; barang belum milik Masri-M saat dibayar.
+      Penjualan diakui saat barang tersedia & diserahkan; sebelum itu nasabah boleh membatalkan dengan **pengembalian dana penuh**.
+      Mohon penetapan DPS atas akadnya — *wa'd* (janji jual) + titipan dana, atau *salam* (spesifikasi, harga, dan waktu
+      penyerahan ditetapkan di muka; estimasi hari di aplikasi perlu dijadikan janji waktu yang jelas) — serta perlakuan
+      bila barang terlambat melewati estimasi.
 - [ ] Opini/sertifikat kesesuaian syariah untuk ditampilkan di website.
 
 ## 4. Prosedur permintaan hak data pribadi (Helpdesk)

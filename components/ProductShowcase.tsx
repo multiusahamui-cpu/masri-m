@@ -29,8 +29,8 @@ export const ProductShowcase: React.FC<{ onApply?: (p: ApplyPrefill) => void; on
       </div>
       {openId && <ProductDetailModal productId={openId} onClose={() => setOpenId(null)} action={onApply ? (p, o) => (
         <div className="grid grid-cols-2 gap-2">
-          <button className={`${btnSecondary} justify-center py-3`} disabled={!p.inStock} onClick={() => { cart.add({ productId: p.id, name: p.name, unitPrice: p.cashPrice, image: p.images[0] }); setOpenId(null); onCheckout?.(); }}>
-            {t('catalog.buyCash')}
+          <button className={`${btnSecondary} justify-center py-3`} disabled={!p.inStock && !p.preorder} onClick={() => { cart.add({ productId: p.id, name: p.name, unitPrice: p.cashPrice, image: p.images[0] }); setOpenId(null); onCheckout?.(); }}>
+            {p.inStock || !p.preorder ? t('catalog.buyCash') : t('catalog.preorderBuy')}
           </button>
           <button className={`${btnPrimary} justify-center py-3`} onClick={() => { setOpenId(null); onApply({ productId: p.id, tenor: o?.tenor, dpPct: o ? Math.round((o.downPayment / p.cashPrice) * 100) : undefined }); }}>
             {t('catalog.applyThis')}

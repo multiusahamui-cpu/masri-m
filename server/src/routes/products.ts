@@ -115,8 +115,19 @@ const productSchema = z.object({
   isBulky: z.boolean().default(false),
   requiresInstallation: z.boolean().default(false),
   warrantyMonths: z.number().int().min(0).max(120).default(0),
+  preorderEnabled: z.boolean().default(false),
+  preorderLeadDays: z.number().int().min(1, 'Estimasi minimal 1 hari').max(180, 'Estimasi maksimal 180 hari').default(14),
+  preorderLimit: z.number().int().min(1).max(100000).nullable().default(null),
   status: z.enum(['draft', 'active', 'inactive']).default('draft'),
 });
+
+/**
+ * Ubah sebagian: hanya kolom yang dikirim yang berubah. Nilai bawaan (default) skema buat-produk TIDAK boleh ikut
+ * terisi di sini — tanpa ini, mis. tombol Aktifkan ({ status }) mengosongkan foto, deskripsi, berat, dll.
+ */
+const productPatchSchema = z.object(Object.fromEntries(Object.entries(productSchema.omit({ sku: true }).shape)
+  .map(([k, v]) => [k, (v instanceof z.ZodDefault ? v.unwrap() : v).optional()])) as unknown as { [K in keyof Omit<typeof productSchema.shape, 'sku'>]: z.ZodOptional<z.ZodType<z.output<typeof productSchema.shape[K]>>> })
+  .refine((v) => Object.keys(v).length > 0, 'Tidak ada perubahan');
 
 async function assertCanActivate(productId: string) {
   const [price] = await db.select().from(productPrices).where(and(eq(productPrices.productId, productId), eq(productPrices.countryCode, 'ID'))).limit(1);
@@ -140,7 +151,7 @@ productsRouter.post('/products', MANAGE, async (req, res) => {
 
 productsRouter.patch('/products/:id', MANAGE, async (req, res) => {
   const id = z.uuid().parse(req.params.id);
-  const body = parseBody(productSchema.omit({ sku: true }).partial().refine((v) => Object.keys(v).length > 0, 'Tidak ada perubahan'), req.body);
+  const body = parseBody(productPatchSchema, req.body);
   const [before] = await db.select().from(products).where(eq(products.id, id)).limit(1);
   if (!before) throw new HttpError(404, 'Produk tidak ditemukan');
   if (body.status === 'active' && before.status !== 'active') await assertCanActivate(id);

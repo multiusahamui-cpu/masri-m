@@ -168,7 +168,7 @@ marketingRouter.get('/marketing/report', ...MKT_READ, async (req, res) => {
       count(r.id) filter (where r.source_type = 'order')::int orders,
       count(r.id) filter (where r.source_type = 'credit')::int credits,
       coalesce(sum(r.discount),0)::float discount,
-      coalesce(sum(o.total) filter (where o.status in ('fulfilling','completed')),0)::float order_revenue,
+      coalesce(sum(o.total) filter (where o.status in ('paid','fulfilling','completed')),0)::float order_revenue,
       coalesce(sum(a.sale_price + coalesce(a.down_payment,0)) filter (where a.status in ('contracted','active','paid_off')),0)::float credit_value,
       count(a.id) filter (where a.status in ('contracted','active','paid_off'))::int converted_credits
     from promo_codes p
@@ -184,7 +184,7 @@ marketingRouter.get('/marketing/report', ...MKT_READ, async (req, res) => {
       (select count(*)::int from notification_outbox o where o.ref_type = 'campaign' and o.ref_id = k.id::text and o.status = 'sent') delivered,
       (select count(*)::int from notification_outbox o where o.ref_type = 'campaign' and o.ref_id = k.id::text and o.status = 'failed') failed,
       (select count(*)::int from promo_redemptions r where r.campaign_id = k.id and r.status = 'active') redemptions,
-      (select coalesce(sum(o.total),0)::float from promo_redemptions r join orders o on o.id = r.source_id where r.campaign_id = k.id and r.status = 'active' and r.source_type = 'order' and o.status in ('fulfilling','completed')) revenue
+      (select coalesce(sum(o.total),0)::float from promo_redemptions r join orders o on o.id = r.source_id where r.campaign_id = k.id and r.status = 'active' and r.source_type = 'order' and o.status in ('paid','fulfilling','completed')) revenue
     from campaigns k where k.country_code = ${c} and k.status = 'sent' and (k.sent_at at time zone 'Asia/Jakarta')::date between ${from}::date and ${to}::date order by k.sent_at desc`);
   res.json({ country: c, currency: CURRENCY[c], from, to, promos, optIn: opt, campaigns: camps });
 });

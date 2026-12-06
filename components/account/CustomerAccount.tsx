@@ -14,7 +14,7 @@ import { WalletPayBox, WalletTab } from './Wallet';
 
 interface CreditRow { id: string; appNo: string; contractNo: string | null; status: string; statusLabel: string; product: string; branch: string; currency: string; monthly: number | null; tenor: number | null; createdAt: string; dpDue: DpDueInfo | null;
   position: { outstanding: number; overdueAmount: number; dpd: number; tazirDue: number; paidCount: number; next: { seq: number; dueDate: string; amount: number } | null } | null }
-interface OrderRow { id: string; orderNo: string; status: string; statusLabel: string; currency: string; total: number; createdAt: string; expiresAt: string; items: { name: string; qty: number; unitPrice: number }[];
+interface OrderRow { id: string; orderNo: string; status: string; statusLabel: string; currency: string; total: number; createdAt: string; expiresAt: string; items: { name: string; qty: number; unitPrice: number; backorderQty?: number }[]; isPreorder?: boolean; preorderEta?: string | null;
   payments: (PayInfo & { status: string; expiresAt: string | null; paidAt: string | null })[]; shipment: ShipmentPublic | null }
 interface CreditDetail extends Position {
   dpDue: DpDueInfo | null;
@@ -205,6 +205,7 @@ const OrderCard: React.FC<{ o: OrderRow; onChanged: () => void }> = ({ o, onChan
     <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
       <div className="flex flex-wrap justify-between gap-2"><p className="font-semibold">{o.orderNo} <span className="text-sm font-normal text-slate-500">· {formatDateTime(o.createdAt)}</span></p><p className="text-sm font-semibold text-masri-dark dark:text-emerald-200">{statusLabel}</p></div>
       <p className="text-sm text-slate-600 dark:text-slate-300">{o.items.map((i) => `${i.name} × ${i.qty}`).join(', ')} · <b>{formatMoney(o.total, o.currency)}</b></p>
+      {o.status === 'paid' && <p className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-sm text-amber-800 dark:text-amber-200">{t('order.preorderWaiting', { date: o.preorderEta ? date(o.preorderEta) : '-' })}</p>}
       {o.status === 'awaiting_payment' && <WalletPayBox target={{ kind: 'order', orderId: o.id }} defaultAmount={o.total} currency={o.currency} onPaid={onChanged} />}
       {o.status === 'awaiting_payment' && <PaymentBox payment={pending ?? null} total={o.total} currency={o.currency} expiresAt={o.expiresAt} onPaid={onChanged} />}
       {o.shipment && <ShipmentPublicView s={o.shipment} />}

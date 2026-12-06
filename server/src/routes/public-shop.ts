@@ -35,7 +35,9 @@ publicShopRouter.post('/public/cart/quote', async (req, res) => {
   res.json({
     currency: cart.currency, subtotal: cart.subtotal, tax: promo && !promo.error ? promo.tax : cart.tax, available: !!cart.fulfillBranchId, promo,
     lines: cart.lines.map((l) => ({ productId: l.id, name: l.name, qty: l.qty, unitPrice: l.price })),
-    from: shipping?.from ?? null, options: (shipping?.options ?? []).filter((o) => !(cart.split && o.mode === 'pickup')), courierNote: shipping?.courierNote ?? null,
+    // Pre-order: ambil sendiri tetap bisa (barang disiapkan di cabang pengambilan)
+    from: shipping?.from ?? null, options: (shipping?.options ?? []).filter((o) => !(cart.split && !cart.preorder && o.mode === 'pickup')), courierNote: shipping?.courierNote ?? null,
+    preorder: cart.preorder ? { eta: cart.eta, items: cart.backorder.map((x) => ({ productId: x.productId, name: x.name, qty: x.qty, leadDays: x.leadDays })) } : null,
     split: cart.split, locations: cart.split ? (await db.select({ id: branches.id, name: branches.name }).from(branches).where(inArray(branches.id, cart.locations))).map((x) => x.name) : [],
   });
 });
@@ -51,11 +53,11 @@ publicShopRouter.post('/public/orders', async (req, res) => {
   }), req.body);
   const r = await checkout(b);
   await recordConsent(req, { subjectType: 'order', subjectId: r.order.orderNo, phone: b.customer.phone, documents: ['terms', 'privacy'], country: ({ IDR: 'ID', MYR: 'MY', BND: 'BN' } as Record<string, string>)[r.order.currency] ?? null });
-  res.status(201).json({ orderNo: r.order.orderNo, total: r.order.total, currency: r.order.currency, expiresAt: r.order.expiresAt, payment: r.payment && { paymentNo: r.payment.paymentNo, method: r.payment.method, vaNumber: r.payment.vaNumber, bank: r.payment.bank, qrString: r.payment.qrString, qrUrl: r.payment.qrUrl, payUrl: r.payment.payUrl, amount: r.payment.amount } });
+  res.status(201).json({ orderNo: r.order.orderNo, total: r.order.total, currency: r.order.currency, expiresAt: r.order.expiresAt, preorder: r.preorder, payment: r.payment && { paymentNo: r.payment.paymentNo, method: r.payment.method, vaNumber: r.payment.vaNumber, bank: r.payment.bank, qrString: r.payment.qrString, qrUrl: r.payment.qrUrl, payUrl: r.payment.payUrl, amount: r.payment.amount } });
 });
 
 export const ORDER_STATUS: Record<string, string> = {
-  awaiting_payment: 'Menunggu pembayaran', paid: 'Pembayaran diterima', fulfilling: 'Sedang diproses / dikirim', completed: 'Selesai — barang diterima',
+  awaiting_payment: 'Menunggu pembayaran', paid: 'Pre-order dibayar — menunggu barang tersedia', fulfilling: 'Sedang diproses / dikirim', completed: 'Selesai — barang diterima',
   cancelled: 'Dibatalkan', expired: 'Kedaluwarsa (tidak dibayar)',
 };
 
@@ -86,14 +88,14 @@ publicShopRouter.get('/public/orders/track', async (req, res) => {
   const [o] = await db.select().from(orders).where(eq(orders.orderNo, q.orderNo)).limit(1);
   if (!o || !(await phoneEq(o.recipientPhone, q.phone, o.branchId))) throw new HttpError(404, 'Order tidak ditemukan. Periksa nomor order & nomor HP.');
   const [items, pays, ship] = await Promise.all([
-    db.select({ name: orderItems.name, qty: orderItems.qty, unitPrice: orderItems.unitPrice }).from(orderItems).where(eq(orderItems.orderId, o.id)),
+    db.select({ name: orderItems.name, qty: orderItems.qty, unitPrice: orderItems.unitPrice, backorderQty: orderItems.backorderQty }).from(orderItems).where(eq(orderItems.orderId, o.id)),
     db.select({ paymentNo: payments.paymentNo, method: payments.method, vaNumber: payments.vaNumber, bank: payments.bank, qrString: payments.qrString, qrUrl: payments.qrUrl, payUrl: payments.payUrl, amount: payments.amount, status: payments.status, expiresAt: payments.expiresAt })
       .from(payments).where(and(eq(payments.kind, 'order'), eq(payments.refId, o.id))).orderBy(desc(payments.createdAt)),
     shipmentInfo('order', o.id),
   ]);
   const [b] = await db.select({ name: branches.name, address: branches.address, phone: branches.phone }).from(branches).where(eq(branches.id, o.branchId));
   res.json({ orderNo: o.orderNo, status: o.status, statusLabel: ORDER_STATUS[o.status], currency: o.currency, subtotal: o.subtotal, tax: o.tax, shippingFee: o.shippingFee,
-    total: o.total, expiresAt: o.expiresAt, createdAt: o.createdAt, items, payments: pays, shipment: ship, branch: b });
+    total: o.total, expiresAt: o.expiresAt, createdAt: o.createdAt, items, payments: pays, shipment: ship, branch: b, isPreorder: o.isPreorder, preorderEta: o.preorderEta });
 });
 
 /** Angsuran: posisi & buat VA / QRIS (verifikasi no. pengajuan/akad + HP). */

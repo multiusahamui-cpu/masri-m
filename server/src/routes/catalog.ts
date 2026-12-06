@@ -54,17 +54,17 @@ catalogRouter.get('/catalog/products', async (req, res) => {
     join(db.select({
       id: products.id, sku: products.sku, name: products.name, brand: products.brand, specs: products.specs, images: products.images,
       warrantyMonths: products.warrantyMonths, categoryName: productCategories.name, categoryGroup: productCategories.group,
-      cashPrice: productPrices.cashPrice, available, featured: featuredLabel(q.country),
+      cashPrice: productPrices.cashPrice, available, featured: featuredLabel(q.country), preorderEnabled: products.preorderEnabled, preorderLeadDays: products.preorderLeadDays,
     }).from(products)).where(cond).orderBy(desc(sql`${available} > 0`), sql`${featuredRank(q.country)} asc nulls last`, asc(products.name)).limit(q.pageSize).offset((q.page - 1) * q.pageSize),
     join(db.select({ total: count() }).from(products)).where(cond),
   ]) as [Array<{ id: string; cashPrice: number; available: number } & Record<string, unknown>>, { total: number }[]];
 
   res.json({
     country: { code: ctx.country.code, currency: ctx.country.currency, locale: ctx.country.locale },
-    products: rows.map(({ available: a, ...p }) => {
+    products: rows.map(({ available: a, preorderEnabled: pe, preorderLeadDays: pl, ...p }) => {
       const sim = simulate(p.cashPrice, ctx.margins, ctx.minDp, ctx.country.currency);
       const longest = sim[sim.length - 1];
-      return { ...p, inStock: a > 0, installmentFrom: longest ? { tenor: longest.tenor, monthly: longest.monthly, downPayment: longest.downPayment } : null };
+      return { ...p, inStock: a > 0, preorder: a <= 0 && pe ? { leadDays: pl } : null, installmentFrom: longest ? { tenor: longest.tenor, monthly: longest.monthly, downPayment: longest.downPayment } : null };
     }),
     total, page: q.page, pageSize: q.pageSize,
   });
@@ -81,14 +81,15 @@ catalogRouter.get('/catalog/products/:id', async (req, res) => {
     requiresInstallation: products.requiresInstallation, weightKg: products.weightKg,
     lengthCm: products.lengthCm, widthCm: products.widthCm, heightCm: products.heightCm,
     categoryName: productCategories.name, categoryGroup: productCategories.group, cashPrice: productPrices.cashPrice, available,
+    preorderEnabled: products.preorderEnabled, preorderLeadDays: products.preorderLeadDays,
   }).from(products).innerJoin(productCategories, eq(productCategories.id, products.categoryId))
     .innerJoin(productPrices, and(eq(productPrices.productId, products.id), eq(productPrices.countryCode, country)))
     .where(and(eq(products.id, id), eq(products.status, 'active'))).limit(1);
   if (!p) throw new HttpError(404, 'Produk tidak ditemukan');
-  const { available: a, ...rest } = p;
+  const { available: a, preorderEnabled: pe, preorderLeadDays: pl, ...rest } = p;
   res.json({
     country: { code: ctx.country.code, currency: ctx.country.currency, locale: ctx.country.locale },
-    product: { ...rest, inStock: a > 0 },
+    product: { ...rest, inStock: a > 0, preorder: a <= 0 && pe ? { leadDays: pl } : null },
     minDownPaymentPct: ctx.minDp,
     installments: simulate(p.cashPrice, ctx.margins, ctx.minDp, ctx.country.currency, dpPct ?? ctx.minDp),
   });

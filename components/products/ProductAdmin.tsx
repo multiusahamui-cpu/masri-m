@@ -125,6 +125,7 @@ export const ProductAdmin: React.FC = () => {
 const empty = {
   sku: '', name: '', brand: '', categoryId: '', description: '', specs: [] as string[], images: [] as string[],
   weightKg: 0, lengthCm: 0, widthCm: 0, heightCm: 0, isBulky: false, requiresInstallation: false, warrantyMonths: 12, status: 'draft' as ProductStatus,
+  preorderEnabled: false, preorderLeadDays: 14, preorderLimit: null as number | null,
 };
 
 const ProductForm: React.FC<{ id: string | null; categories: ProductCategory[]; onClose: () => void; onSaved: () => void }> = ({ id, categories, onClose, onSaved }) => {
@@ -210,6 +211,19 @@ const ProductForm: React.FC<{ id: string | null; categories: ProductCategory[]; 
             <div><label className={labelCls}>Panjang (cm)</label><input type="number" className={inputCls} value={form.lengthCm} onChange={num('lengthCm')} /></div>
             <div><label className={labelCls}>Lebar (cm)</label><input type="number" className={inputCls} value={form.widthCm} onChange={num('widthCm')} /></div>
             <div><label className={labelCls}>Tinggi (cm)</label><input type="number" className={inputCls} value={form.heightCm} onChange={num('heightCm')} /></div>
+          </div>
+
+          <div className="p-3 rounded-xl border border-amber-200 bg-amber-50/60 dark:bg-amber-900/10 dark:border-amber-800 space-y-2">
+            <label className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
+              <input type="checkbox" checked={form.preorderEnabled} onChange={(e) => set('preorderEnabled', e.target.checked)} /> Buka pre-order saat stok habis (beli tunai, bayar penuh di muka)
+            </label>
+            {form.preorderEnabled && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div><label className={labelCls}>Estimasi barang tersedia (hari)</label><input type="number" min={1} max={180} className={inputCls} value={form.preorderLeadDays} onChange={(e) => set('preorderLeadDays', Number(e.target.value || 1))} /></div>
+                <div><label className={labelCls}>Kuota pre-order (unit, kosong = tanpa batas)</label><input type="number" min={1} className={inputCls} value={form.preorderLimit ?? ''} onChange={(e) => set('preorderLimit', e.target.value ? Number(e.target.value) : null)} /></div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 md:self-end">Kuota = jumlah unit yang sudah dipesan tetapi belum mendapat stok. Barang yang datang dialokasikan otomatis ke pembeli yang membayar lebih dulu. Pastikan pemasok sanggup memenuhi dalam estimasi ini.</p>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

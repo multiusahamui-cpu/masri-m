@@ -8,7 +8,7 @@ import { useLocale } from '../../lib/i18n';
 interface Detail {
   country: { currency: string; locale: string };
   product: { id: string; name: string; brand: string; description: string; specs: string[]; images: string[]; warrantyMonths: number;
-    isBulky: boolean; requiresInstallation: boolean; categoryName: string; cashPrice: number; inStock: boolean };
+    isBulky: boolean; requiresInstallation: boolean; categoryName: string; cashPrice: number; inStock: boolean; preorder?: { leadDays: number } | null };
   minDownPaymentPct: number;
   installments: InstallmentOption[];
 }
@@ -47,7 +47,7 @@ export const ProductDetailModal: React.FC<{ productId: string; onClose: () => vo
               {d.product.warrantyMonths > 0 && <span className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-700 flex items-center gap-1 text-slate-600 dark:text-slate-300"><ShieldCheck className="w-3.5 h-3.5" /> {t('product.warranty', { n: d.product.warrantyMonths })}</span>}
               {d.product.isBulky && <span className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-700 flex items-center gap-1 text-slate-600 dark:text-slate-300"><Truck className="w-3.5 h-3.5" /> {t('product.cargo')}</span>}
               {d.product.requiresInstallation && <span className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-700 flex items-center gap-1 text-slate-600 dark:text-slate-300"><Wrench className="w-3.5 h-3.5" /> {t('product.install')}</span>}
-              <span className={`px-2 py-1 rounded font-semibold ${d.product.inStock ? 'bg-green-100 text-green-700' : 'bg-slate-200 text-slate-600'}`}>{d.product.inStock ? t('product.inStock') : t('product.outStock')}</span>
+              <span className={`px-2 py-1 rounded font-semibold ${d.product.inStock ? 'bg-green-100 text-green-700' : d.product.preorder ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'}`}>{d.product.inStock ? t('product.inStock') : d.product.preorder ? t('product.preorder', { n: d.product.preorder.leadDays }) : t('product.outStock')}</span>
             </div>
             <ul className="text-sm text-slate-700 dark:text-slate-300 list-disc pl-5 space-y-1">{d.product.specs.map((s) => <li key={s}>{s}</li>)}</ul>
             {d.product.description && <p className="text-sm text-slate-600 dark:text-slate-400 whitespace-pre-wrap">{d.product.description}</p>}

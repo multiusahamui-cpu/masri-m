@@ -42,6 +42,8 @@ export async function applyMovement(tx: Tx, m: MovementInput) {
     onHandAfter: onHand, reservedAfter: reserved, refType: m.refType ?? null, refId: m.refId ?? null,
     refNo: m.refNo ?? null, note: m.note ?? null, actorId: m.actorId ?? null,
   });
+  // Stok bertambah -> coba penuhi pre-order yang menunggu (berjalan setelah transaksi ini selesai)
+  if (qty > 0) void import('./preorder.js').then((m) => m.allocateSoon());
   return { onHand, reserved, available: onHand - reserved };
 }
 

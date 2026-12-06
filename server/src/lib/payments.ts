@@ -321,7 +321,9 @@ export async function notifyPaymentReceived(tx: Tx, p: Payment) {
     const c = await customerContact(tx, o.customerId);
     await notifyCustomer(tx, { phone: o.recipientPhone, email: c.email, lang: c.lang }, 'payment_received', {
       name: o.recipientName, amount: money(p.amount, o.currency), purposeKind: 'order', purposeRef: o.orderNo, paymentNo: p.paymentNo, link: links.order(o.orderNo),
-      extraKey: 'order_preparing',
+      // Pre-order yang menunggu barang: sebut estimasi tersedia; order biasa / pre-order yang stoknya sudah lengkap: disiapkan
+      extraKey: o.status === 'paid' ? 'preorder_waiting' : 'order_preparing',
+      eta: o.preorderEta ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${o.preorderEta}T00:00:00Z`)) : null,
     }, { type: 'payment', id: p.id, dedupe: `paid:${p.id}` });
     return;
   }

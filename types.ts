@@ -457,6 +457,7 @@ export interface InventorySummary {
 export interface CatalogProduct {
   id: string; sku: string; name: string; brand: string; specs: string[]; images: string[]; warrantyMonths: number;
   categoryName: string; categoryGroup: 'electronics' | 'furniture'; cashPrice: number; inStock: boolean;
+  preorder?: { leadDays: number } | null;
   installmentFrom: { tenor: number; monthly: number; downPayment: number } | null;
   featured?: 'featured' | 'promo' | 'new' | 'bestseller' | null;
 }

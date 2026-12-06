@@ -8,7 +8,7 @@ import {
   PenTool, Calendar, Scale, Banknote, PlusCircle, MessageSquare, Book, 
   AlertTriangle, BookOpen, FileBarChart, Calculator, Megaphone, Tag, Mail,
   Briefcase, Database, Store, Headset, HelpCircle, ShieldCheck, SlidersHorizontal, KeyRound, Building2, Siren, Inbox, Receipt, UserCog, Boxes, ArrowLeftRight, ClipboardCheck, Layers, Bot, RotateCcw, Vault, HandCoins, BellRing, Landmark, HeartHandshake, ListChecks, Lock, BookText, ShieldAlert, Undo2, Ticket, Image, Star, Handshake
-, Globe, Upload } from 'lucide-react';
+, Globe, Upload, CalendarClock } from 'lucide-react';
 
 /** Menu atas website. href = bagian di beranda; view = halaman tersendiri. */
 export const NAV_LINKS: { key: string; href?: string; view?: 'service' | 'promo' }[] = [
@@ -44,6 +44,7 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'products', label: 'Produk', icon: React.createElement(Package) },
     { id: 'categories', label: 'Kategori Produk', icon: React.createElement(Layers) },
     { id: 'stock-overview', label: 'Posisi Stok', icon: React.createElement(Boxes) },
+    { id: 'preorders', label: 'Antrean Pre-order', icon: React.createElement(CalendarClock) },
     { id: 'partners', label: 'Mitra B2B & Distributor', icon: React.createElement(Handshake) },
   ],
   'biz-mgr': [
@@ -60,6 +61,7 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'marketing', label: 'Efektivitas Promosi', icon: React.createElement(Megaphone) },
     { id: 'team', label: 'Team Performance', icon: React.createElement(Users) },
     { id: 'partners', label: 'Mitra B2B & Distributor', icon: React.createElement(Handshake) },
+    { id: 'preorders', label: 'Antrean Pre-order', icon: React.createElement(CalendarClock) },
     { id: 'wallet-kyc', label: 'KYC Dompet', icon: React.createElement(ShieldCheck) },
     { id: 'wallets', label: 'Dompet Nasabah', icon: React.createElement(Wallet) },
   ],
@@ -70,6 +72,7 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'ao-team', label: 'Tim Account Officer', icon: React.createElement(UserCog) },
     { id: 'collection', label: 'Collection', icon: React.createElement(Wallet) },
     { id: 'stock-requests', label: 'Stok & Permintaan', icon: React.createElement(ArrowLeftRight) },
+    { id: 'preorders', label: 'Antrean Pre-order', icon: React.createElement(CalendarClock) },
     { id: 'expenses', label: 'Biaya Operasional', icon: React.createElement(Receipt) },
     { id: 'aftersales', label: 'Retur & Refund', icon: React.createElement(RotateCcw) },
     { id: 'iqalah', label: 'Iqalah (Batal Akad)', icon: React.createElement(Undo2) },
@@ -83,6 +86,7 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'stock', label: 'Stok Buffer Cabang', icon: React.createElement(Box) },
     { id: 'shipping', label: 'Pengiriman', icon: React.createElement(Truck) },
     { id: 'orders', label: 'Order Tunai', icon: React.createElement(ShoppingBag) },
+    { id: 'preorders', label: 'Antrean Pre-order', icon: React.createElement(CalendarClock) },
     { id: 'handover', label: 'Akad Menunggu Barang', icon: React.createElement(PackageCheck) },
     { id: 'expenses', label: 'Biaya Operasional', icon: React.createElement(Receipt) },
     { id: 'aftersales', label: 'Retur & Refund', icon: React.createElement(RotateCcw) },
@@ -94,6 +98,7 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'dashboard', label: 'Ringkasan Stok', icon: React.createElement(LayoutDashboard) },
     { id: 'inventory', label: 'Stok per Lokasi', icon: React.createElement(Box) },
     { id: 'receipt', label: 'Penerimaan Barang', icon: React.createElement(ClipboardList) },
+    { id: 'preorders', label: 'Antrean Pre-order', icon: React.createElement(CalendarClock) },
     { id: 'transfers', label: 'Transfer ke Cabang', icon: React.createElement(ArrowLeftRight) },
     { id: 'opname', label: 'Stock Opname', icon: React.createElement(ClipboardCheck) },
     { id: 'quarantine', label: 'Karantina Barang', icon: React.createElement(ShieldAlert) },
@@ -116,6 +121,7 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
   // Helpdesk satu pintu di Pusat
   support: [
     { id: 'tickets', label: 'Tiket Helpdesk', icon: React.createElement(List) },
+    { id: 'preorders', label: 'Antrean Pre-order', icon: React.createElement(CalendarClock) },
     { id: 'problem-status', label: 'Monitoring Eskalasi', icon: React.createElement(AlertTriangle) },
     { id: 'aftersales', label: 'Retur & Refund', icon: React.createElement(RotateCcw) },
   ],

@@ -31,7 +31,7 @@ const BANK: Record<string, string> = { bca: 'BCA', bni: 'BNI', bri: 'BRI', perma
 export type Template =
   | 'order_created' | 'payment_received' | 'shipment_scheduled' | 'shipment_in_transit' | 'pickup_ready' | 'shipment_delivered'
   | 'credit_submitted' | 'credit_approved' | 'credit_rejected' | 'credit_active' | 'credit_paid_off' | 'credit_cancelled'
-  | 'installment_reminder' | 'installment_overdue' | 'refund_paid' | 'dp_due' | 'promo';
+  | 'installment_reminder' | 'installment_overdue' | 'refund_paid' | 'dp_due' | 'promo' | 'preorder_ready';
 export type Lang = 'id' | 'ms' | 'en';
 
 type Vars = Record<string, string | number | null | undefined>;
@@ -65,6 +65,7 @@ const PURPOSE: Record<string, Record<Lang, (r: unknown) => string>> = {
 };
 const EXTRA: Record<string, Record<Lang, (v: Vars) => string>> = {
   order_preparing: { id: () => 'Pesanan Anda sedang kami siapkan untuk dikirim / diambil.', ms: () => 'Pesanan anda sedang disediakan untuk dihantar / diambil.', en: () => 'We are preparing your order for delivery / collection.' },
+  preorder_waiting: { id: (v) => `Barang pre-order sedang kami siapkan dari pemasok; estimasi tersedia ${v.eta}. Kami kabari begitu barang siap dikirim / diambil.`, ms: (v) => `Barang pra-pesan sedang kami dapatkan daripada pembekal; anggaran tersedia ${v.eta}. Kami akan maklumkan sebaik barang sedia dihantar / diambil.`, en: (v) => `Your pre-order items are being sourced from our supplier; estimated availability ${v.eta}. We will let you know as soon as they are ready for delivery / collection.` },
   outstanding: { id: (v) => `Sisa kewajiban: ${v.outstanding}.`, ms: (v) => `Baki tertunggak: ${v.outstanding}.`, en: (v) => `Outstanding balance: ${v.outstanding}.` },
   schedule_active: { id: () => 'Jadwal angsuran Anda kini aktif.', ms: () => 'Jadual ansuran anda kini aktif.', en: () => 'Your instalment schedule is now active.' },
 };
@@ -76,6 +77,9 @@ const TEMPLATES: Record<Lang, Record<Template, T>> = {
   id: {
     order_created: (v) => ({ subject: `Pesanan ${v.orderNo} — menunggu pembayaran`, body: `${HI.id(v.name)}Terima kasih, pesanan ${v.orderNo} sudah kami terima.\n\n${payText('id', v)}\nTotal: ${v.total}\nBayar sebelum: ${v.expires}\n\nLacak pesanan: ${v.link}` }),
     payment_received: (v) => ({ subject: `Pembayaran ${v.paymentNo} diterima`, body: `${HI.id(v.name)}Pembayaran ${v.amount} untuk ${purposeOf('id', v)} telah kami terima (${v.paymentNo}).${extraLine('id', v)}\n\nKwitansi & status: ${v.link}` }),
+    preorder_ready: (v) => ({ subject: `Barang pre-order ${v.orderNo} sudah tersedia`, body: `${HI.id(v.name)}Alhamdulillah, seluruh barang pesanan pre-order ${v.orderNo} sudah tersedia dan sedang kami siapkan untuk dikirim / diambil.
+
+Lacak pesanan: ${v.link}` }),
     shipment_scheduled: (v) => ({ subject: `Jadwal pengiriman ${v.ref}`, body: `${HI.id(v.name)}Barang ${v.items} dijadwalkan diantar armada Masri-M pada ${v.date} (${v.slot}). Mohon pastikan ada penerima di alamat.\n\nLacak: ${v.link}` }),
     shipment_in_transit: (v) => ({ subject: `Pesanan ${v.ref} dalam pengiriman`, body: `${HI.id(v.name)}Barang ${v.items} sedang dikirim ${v.carrier}${v.trackingNo ? ` dengan nomor resi ${v.trackingNo}` : ''}.\n\nLacak: ${v.link}` }),
     pickup_ready: (v) => ({ subject: `Barang siap diambil — ${v.ref}`, body: `${HI.id(v.name)}Barang ${v.items} sudah siap diambil di ${v.location}.\nKODE PENGAMBILAN: *${v.code}* (berlaku s/d ${v.expires}).\nBawa kartu identitas asli & tunjukkan kode ini kepada petugas. Jangan bagikan kode kepada orang lain.\n\nLacak: ${v.link}` }),
@@ -95,6 +99,9 @@ const TEMPLATES: Record<Lang, Record<Template, T>> = {
   ms: {
     order_created: (v) => ({ subject: `Pesanan ${v.orderNo} — menunggu bayaran`, body: `${HI.ms(v.name)}Terima kasih, pesanan ${v.orderNo} telah kami terima.\n\n${payText('ms', v)}\nJumlah: ${v.total}\nBayar sebelum: ${v.expires}\n\nJejak pesanan: ${v.link}` }),
     payment_received: (v) => ({ subject: `Bayaran ${v.paymentNo} diterima`, body: `${HI.ms(v.name)}Bayaran ${v.amount} untuk ${purposeOf('ms', v)} telah kami terima (${v.paymentNo}).${extraLine('ms', v)}\n\nResit & status: ${v.link}` }),
+    preorder_ready: (v) => ({ subject: `Barang pra-pesan ${v.orderNo} telah tersedia`, body: `${HI.ms(v.name)}Alhamdulillah, semua barang pra-pesan ${v.orderNo} telah tersedia dan sedang disediakan untuk dihantar / diambil.
+
+Jejak pesanan: ${v.link}` }),
     shipment_scheduled: (v) => ({ subject: `Jadual penghantaran ${v.ref}`, body: `${HI.ms(v.name)}Barang ${v.items} dijadualkan dihantar oleh armada Masri-M pada ${v.date} (${v.slot}). Pastikan ada penerima di alamat.\n\nJejak: ${v.link}` }),
     shipment_in_transit: (v) => ({ subject: `Pesanan ${v.ref} dalam penghantaran`, body: `${HI.ms(v.name)}Barang ${v.items} sedang dihantar oleh ${v.carrier}${v.trackingNo ? ` dengan nombor penjejakan ${v.trackingNo}` : ''}.\n\nJejak: ${v.link}` }),
     pickup_ready: (v) => ({ subject: `Barang sedia diambil — ${v.ref}`, body: `${HI.ms(v.name)}Barang ${v.items} sedia untuk diambil di ${v.location}.\nKOD PENGAMBILAN: *${v.code}* (sah sehingga ${v.expires}).\nBawa kad pengenalan asal & tunjukkan kod ini kepada petugas. Jangan kongsi kod dengan orang lain.\n\nJejak: ${v.link}` }),
@@ -114,6 +121,9 @@ const TEMPLATES: Record<Lang, Record<Template, T>> = {
   en: {
     order_created: (v) => ({ subject: `Order ${v.orderNo} — awaiting payment`, body: `${HI.en(v.name)}Thank you, we have received order ${v.orderNo}.\n\n${payText('en', v)}\nTotal: ${v.total}\nPay before: ${v.expires}\n\nTrack your order: ${v.link}` }),
     payment_received: (v) => ({ subject: `Payment ${v.paymentNo} received`, body: `${HI.en(v.name)}We have received your payment of ${v.amount} for ${purposeOf('en', v)} (${v.paymentNo}).${extraLine('en', v)}\n\nReceipt & status: ${v.link}` }),
+    preorder_ready: (v) => ({ subject: `Pre-order ${v.orderNo} is now available`, body: `${HI.en(v.name)}Alhamdulillah, all items in pre-order ${v.orderNo} are now available and we are preparing them for delivery / collection.
+
+Track your order: ${v.link}` }),
     shipment_scheduled: (v) => ({ subject: `Delivery schedule ${v.ref}`, body: `${HI.en(v.name)}Your ${v.items} is scheduled for delivery by the Masri-M fleet on ${v.date} (${v.slot}). Please make sure someone is at the address.\n\nTrack: ${v.link}` }),
     shipment_in_transit: (v) => ({ subject: `Order ${v.ref} is on its way`, body: `${HI.en(v.name)}Your ${v.items} is being delivered by ${v.carrier}${v.trackingNo ? ` (tracking no. ${v.trackingNo})` : ''}.\n\nTrack: ${v.link}` }),
     pickup_ready: (v) => ({ subject: `Ready for collection — ${v.ref}`, body: `${HI.en(v.name)}Your ${v.items} is ready for collection at ${v.location}.\nCOLLECTION CODE: *${v.code}* (valid until ${v.expires}).\nBring your original ID and show this code to our staff. Do not share the code with anyone.\n\nTrack: ${v.link}` }),

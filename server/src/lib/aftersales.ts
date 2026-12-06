@@ -38,8 +38,9 @@ export async function lookupSource(actor: AuthUser, noRaw: string) {
     const ship = await shipmentStateFor('order', o.id);
     return {
       sourceType: 'order' as const, id: o.id, no: o.orderNo, status: o.status, branchId: o.branchId, currency: o.currency, customerName: o.recipientName, customerPhone: o.recipientPhone,
-      paidAmount: ['fulfilling', 'completed'].includes(o.status) ? o.total : 0, items, dispatched: ship.dispatched,
-      canRefund: o.status === 'fulfilling' && !ship.dispatched, canReturn: o.status === 'completed',
+      paidAmount: ['paid', 'fulfilling', 'completed'].includes(o.status) ? o.total : 0, items, dispatched: ship.dispatched,
+      // 'paid' = pre-order lunas yang masih menunggu barang -> boleh dibatalkan dengan refund penuh
+      canRefund: ['paid', 'fulfilling'].includes(o.status) && !ship.dispatched, canReturn: o.status === 'completed',
     };
   }
   const [row] = await db.select({ a: creditApplications, name: customers.fullName, phone: customers.phone, product: products.name }).from(creditApplications)
@@ -107,7 +108,7 @@ export async function decideRefund(actor: AuthUser, id: string, decision: 'appro
       const why = `Dibatalkan dengan refund ${r.refundNo}: ${r.reason}`;
       if (r.sourceType === 'order') {
         const [o] = await tx.select().from(orders).where(eq(orders.id, r.sourceId)).limit(1);
-        if (!o || o.status !== 'fulfilling') throw new HttpError(409, 'Status order sudah berubah');
+        if (!o || !['paid', 'fulfilling'].includes(o.status)) throw new HttpError(409, 'Status order sudah berubah');
         await cancelShipmentsFor(tx, 'order', o.id, why, actor);
         await releaseOrder(tx, o);
         await tx.update(orders).set({ status: 'cancelled', cancelReason: why, updatedAt: new Date() }).where(eq(orders.id, o.id));

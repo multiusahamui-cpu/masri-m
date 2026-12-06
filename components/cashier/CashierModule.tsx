@@ -15,7 +15,7 @@ const METHOD: Record<string, string> = { cash: 'Tunai', transfer: 'Transfer', va
 const KIND: Record<string, string> = { installment: 'Angsuran', order: 'Order', down_payment: 'Uang muka' };
 interface Quote { outstanding: number; overdueAmount: number; futureInstallments: number; unearnedMargin: number; ibraPct: number; ibra: number; payable: number; tazirDue: number; validOn: string }
 interface TazirCharge { id: string; amount: number; assessedOn: string; status: string; waiveReason: string | null }
-const ORDER_STATUS: Record<string, string> = { awaiting_payment: 'Menunggu bayar', paid: 'Dibayar', fulfilling: 'Diproses / dikirim', completed: 'Selesai', cancelled: 'Dibatalkan', expired: 'Kedaluwarsa' };
+const ORDER_STATUS: Record<string, string> = { awaiting_payment: 'Menunggu bayar', paid: 'Pre-order lunas — menunggu barang', fulfilling: 'Diproses / dikirim', completed: 'Selesai', cancelled: 'Dibatalkan', expired: 'Kedaluwarsa' };
 
 /** Kasir: angsuran, order tunai, laporan kas harian. */
 export const CashierModule: React.FC<{ menu: string; currentUser: AuthUser; onGoShift?: () => void }> = ({ menu, currentUser, onGoShift }) => {
@@ -240,7 +240,7 @@ const CashierOrders: React.FC<{ currentUser: AuthUser; onGoShift?: () => void }>
     <div className="space-y-6 animate-in fade-in duration-500">
       <PageHeader icon={<ShoppingBag className="w-6 h-6" />} title="Order Tunai" subtitle="Terima pembayaran order yang memilih 'bayar di kasir', pantau order VA/QRIS, dan batalkan order yang tidak jadi dibayar." />
       <Card className="p-4 flex flex-wrap gap-3 items-center">
-        {[['awaiting_payment', 'Menunggu bayar'], ['fulfilling', 'Diproses'], ['completed', 'Selesai'], ['cancelled,expired', 'Batal / kedaluwarsa']].map(([k, v]) => (
+        {[['awaiting_payment', 'Menunggu bayar'], ['paid', 'Pre-order menunggu barang'], ['fulfilling', 'Diproses'], ['completed', 'Selesai'], ['cancelled,expired', 'Batal / kedaluwarsa']].map(([k, v]) => (
           <button key={k} onClick={() => setStatuses(k)} className={`px-3 py-1 rounded-full text-xs font-semibold border ${statuses === k ? 'bg-masri-primary text-white border-masri-primary' : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300'}`}>{v}</button>
         ))}
         <input className={`${inputCls} flex-1 min-w-[200px]`} placeholder="Cari no. order / nama / HP" value={search} onChange={(e) => setSearch(e.target.value)} />

@@ -308,6 +308,10 @@ export const products = pgTable('products', {
   isBulky: boolean('is_bulky').notNull().default(false), // perlu kargo/truk
   requiresInstallation: boolean('requires_installation').notNull().default(false),
   warrantyMonths: integer('warranty_months').notNull().default(0),
+  // Pre-order: boleh dibeli tunai saat stok habis; dana = uang muka sampai barang dikirim (lib/preorder.ts)
+  preorderEnabled: boolean('preorder_enabled').notNull().default(false),
+  preorderLeadDays: integer('preorder_lead_days').notNull().default(14),   // estimasi barang tiba (hari)
+  preorderLimit: integer('preorder_limit'),                                // maks. unit pre-order yang belum terpenuhi (null = tanpa batas)
   status: productStatus('status').notNull().default('draft'),
   createdBy: uuid('created_by').references(() => users.id),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -596,7 +600,7 @@ export type CreditApplication = typeof creditApplications.$inferSelect;
 // ===========================================================================
 export const orderSeq = pgSequence('order_doc_seq', { startWith: 1 });
 
-/** awaiting_payment -> paid -> fulfilling (dikirim / siap diambil) -> completed  |  cancelled / expired */
+/** awaiting_payment -> [paid: pre-order, dibayar & menunggu stok] -> fulfilling (dikirim / siap diambil) -> completed  |  cancelled / expired */
 export const orderStatus = pgEnum('order_status', ['awaiting_payment', 'paid', 'fulfilling', 'completed', 'cancelled', 'expired']);
 
 export const orders = pgTable('orders', {
@@ -624,6 +628,9 @@ export const orders = pgTable('orders', {
   city: text('city').notNull().default(''),
   postalCode: varchar('postal_code', { length: 10 }),
   note: text('note'),
+  isPreorder: boolean('is_preorder').notNull().default(false),     // sebagian/semua barang menunggu stok
+  preorderEta: varchar('preorder_eta', { length: 10 }),              // estimasi barang siap (YYYY-MM-DD)
+  stockReadyAt: timestamp('stock_ready_at', { withTimezone: true }), // seluruh barang pre-order sudah teralokasi
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   paidAt: timestamp('paid_at', { withTimezone: true }),
   completedAt: timestamp('completed_at', { withTimezone: true }),
@@ -638,6 +645,7 @@ export const orderItems = pgTable('order_items', {
   name: text('name').notNull(),
   qty: integer('qty').notNull(),
   unitPrice: numeric('unit_price', { precision: 18, scale: 2, mode: 'number' }).notNull(),
+  backorderQty: integer('backorder_qty').notNull().default(0), // unit pre-order yang belum mendapat stok
 }, (t) => [primaryKey({ columns: [t.orderId, t.productId] })]);
 
 /** Isi tiap pengiriman (order dapat dikirim dari beberapa lokasi stok). */

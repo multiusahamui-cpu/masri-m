@@ -59,7 +59,7 @@ export const CatalogGrid: React.FC<{ onOpen: (id: string) => void; limit?: numbe
             <div className="relative h-48 overflow-hidden bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
               {p.images[0] ? <img src={p.images[0]} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} className="w-full h-full object-contain p-3 bg-white group-hover:scale-105 transition-transform duration-500" /> : <ImageOff className="w-8 h-8 text-slate-400" />}
               <span className="absolute top-2 right-2 bg-masri-gold text-white text-xs font-bold px-2 py-1 rounded">{p.categoryName}</span>
-              {!p.inStock && <span className="absolute top-2 left-2 bg-slate-800/80 text-white text-xs font-bold px-2 py-1 rounded">{t('catalog.preorder')}</span>}
+              {!p.inStock && <span className={`absolute top-2 left-2 text-white text-xs font-bold px-2 py-1 rounded ${p.preorder ? 'bg-amber-600' : 'bg-slate-800/80'}`}>{p.preorder ? `${t('catalog.preorder')} · ±${p.preorder.leadDays} ${t('catalog.days')}` : t('catalog.soldOut')}</span>}
               {p.featured && <span className={`absolute bottom-2 left-2 text-xs font-bold px-2 py-1 rounded shadow ${p.featured === 'promo' ? 'bg-red-600 text-white' : p.featured === 'new' ? 'bg-blue-600 text-white' : 'bg-masri-primary text-white'}`}>{t(`shop.badge.${p.featured}`)}</span>}
             </div>
             <div className="p-5">

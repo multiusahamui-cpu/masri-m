@@ -101,7 +101,7 @@ function audienceSql(country: string, seg: Segment) {
   const dial = { ID: '62', MY: '60', BN: '673' }[country] ?? '62';
   const since = seg.sinceDays ? sql`and o.created_at > now() - (${seg.sinceDays} || ' days')::interval` : sql``;
   const segCond =
-    seg.type === 'buyers' ? sql`and exists (select 1 from orders o where o.customer_id = c.id and o.status in ('fulfilling','completed') ${since})`
+    seg.type === 'buyers' ? sql`and exists (select 1 from orders o where o.customer_id = c.id and o.status in ('paid','fulfilling','completed') ${since})`
     : seg.type === 'active_credit' ? sql`and exists (select 1 from credit_applications a where a.customer_id = c.id and a.status = 'active')`
     : seg.type === 'paid_off' ? sql`and exists (select 1 from credit_applications a where a.customer_id = c.id and a.status = 'paid_off')`
     : seg.type === 'branch' && seg.branchId ? sql`and c.branch_id = ${seg.branchId}`

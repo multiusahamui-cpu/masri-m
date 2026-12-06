@@ -128,13 +128,13 @@ auth.get('/orders', async (req, res) => {
   const out = [];
   for (const o of rows) {
     const [items, pays, ship] = await Promise.all([
-      db.select({ name: orderItems.name, qty: orderItems.qty, unitPrice: orderItems.unitPrice }).from(orderItems).where(eq(orderItems.orderId, o.id)),
+      db.select({ name: orderItems.name, qty: orderItems.qty, unitPrice: orderItems.unitPrice, backorderQty: orderItems.backorderQty }).from(orderItems).where(eq(orderItems.orderId, o.id)),
       db.select({ paymentNo: payments.paymentNo, method: payments.method, bank: payments.bank, vaNumber: payments.vaNumber, qrString: payments.qrString, qrUrl: payments.qrUrl, payUrl: payments.payUrl, amount: payments.amount, status: payments.status, expiresAt: payments.expiresAt, paidAt: payments.paidAt })
         .from(payments).where(and(eq(payments.kind, 'order'), eq(payments.refId, o.id))).orderBy(desc(payments.createdAt)),
       shipmentInfo('order', o.id, { revealCode: true }),
     ]);
     out.push({ id: o.id, orderNo: o.orderNo, status: o.status, statusLabel: ORDER_STATUS[o.status], currency: o.currency, total: o.total, createdAt: o.createdAt, expiresAt: o.expiresAt,
-      deliveryMode: o.deliveryMode, items, payments: pays, shipment: ship });
+      deliveryMode: o.deliveryMode, items, payments: pays, shipment: ship, isPreorder: o.isPreorder, preorderEta: o.preorderEta });
   }
   res.json({ orders: out });
 });

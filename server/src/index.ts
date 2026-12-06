@@ -5,6 +5,7 @@ import { getPaymentGateway } from './lib/gateways.js';
 import { getCourierProvider } from './lib/couriers.js';
 import { getStorage } from './lib/storage.js';
 import { expireStaleOrders } from './lib/orders.js';
+import { allocatePreorders, enableAutoAllocate } from './lib/preorder.js';
 import { assessTazir, expireStalePayments } from './lib/payments.js';
 import './lib/aftersales.js';
 import { notifyProviders, processOutbox, queueInstallmentReminders } from './lib/notify.js';
@@ -37,12 +38,14 @@ const server = createApp().listen(env.PORT, () => {
   });
 });
 
+enableAutoAllocate();
 // Tugas berkala: order & tagihan kedaluwarsa, persetujuan kredit yang tidak diakadkan, ta'zir, pengingat
 const housekeeping = guardedJob('housekeeping', async () => {
   const [o, p, a] = await Promise.all([expireStaleOrders(), expireStalePayments(), expireStaleApprovals()]);
   const t = await assessTazir();
+  const pre = await allocatePreorders();
   const rem = await queueInstallmentReminders();
-  if (rem || o || p || a || t) logger.info('housekeeping', 'selesai', { ordersExpired: o, paymentsExpired: p, approvalsExpired: a, tazir: t, reminders: rem });
+  if (rem || o || p || a || t || pre.ready || pre.partial) logger.info('housekeeping', 'selesai', { ordersExpired: o, paymentsExpired: p, approvalsExpired: a, tazir: t, reminders: rem, preorderReady: pre.ready, preorderPartial: pre.partial });
 });
 setInterval(housekeeping, 5 * 60_000);
 setTimeout(housekeeping, 10_000);
