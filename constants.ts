@@ -8,7 +8,7 @@ import {
   PenTool, Calendar, Scale, Banknote, PlusCircle, MessageSquare, Book, 
   AlertTriangle, BookOpen, FileBarChart, Calculator, Megaphone, Tag, Mail,
   Briefcase, Database, Store, Headset, HelpCircle, ShieldCheck, SlidersHorizontal, KeyRound, Building2, Siren, Inbox, Receipt, UserCog, Boxes, ArrowLeftRight, ClipboardCheck, Layers, Bot, RotateCcw, Vault, HandCoins, BellRing, Landmark, HeartHandshake, ListChecks, Lock, BookText, ShieldAlert, Undo2, Ticket, Image, Star, Handshake
-, Globe, Upload, CalendarClock, PackageOpen } from 'lucide-react';
+, Globe, Upload, CalendarClock, PackageOpen, Waves, FileCheck2 } from 'lucide-react';
 
 /** Menu atas website. href = bagian di beranda; view = halaman tersendiri. */
 export const NAV_LINKS: { key: string; href?: string; view?: 'service' | 'promo' }[] = [
@@ -44,12 +44,15 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'products', label: 'Produk', icon: React.createElement(Package) },
     { id: 'categories', label: 'Kategori Produk', icon: React.createElement(Layers) },
     { id: 'stock-overview', label: 'Posisi Stok', icon: React.createElement(Boxes) },
+    { id: 'purchase-orders', label: 'Purchase Order', icon: React.createElement(ClipboardList) },
     { id: 'preorders', label: 'Antrean Pre-order', icon: React.createElement(CalendarClock) },
     { id: 'consignment', label: 'Barang Konsinyasi', icon: React.createElement(PackageOpen) },
     { id: 'partners', label: 'Mitra B2B & Distributor', icon: React.createElement(Handshake) },
   ],
   'biz-mgr': [
     { id: 'approval', label: 'Approval Kredit', icon: React.createElement(CheckSquare) },
+    { id: 'proc-approvals', label: 'Persetujuan PO & Bayar', icon: React.createElement(FileCheck2) },
+    { id: 'purchase-orders', label: 'Purchase Order', icon: React.createElement(ClipboardList) },
     { id: 'analytics', label: 'Credit Analytics', icon: React.createElement(PieChart) },
     { id: 'problem-status', label: 'Problem Status', icon: React.createElement(Siren) },
     { id: 'revenue', label: 'Pembayaran & Macet', icon: React.createElement(TrendingUp) },
@@ -100,6 +103,7 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
   ],
   warehouse: [
     { id: 'dashboard', label: 'Ringkasan Stok', icon: React.createElement(LayoutDashboard) },
+    { id: 'purchase-orders', label: 'Purchase Order', icon: React.createElement(ClipboardList) },
     { id: 'inventory', label: 'Stok per Lokasi', icon: React.createElement(Box) },
     { id: 'receipt', label: 'Penerimaan Barang', icon: React.createElement(ClipboardList) },
     { id: 'preorders', label: 'Antrean Pre-order', icon: React.createElement(CalendarClock) },
@@ -137,10 +141,13 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'trial', label: 'Neraca Saldo', icon: React.createElement(Scale) },
     { id: 'pl', label: 'Laba Rugi', icon: React.createElement(TrendingUp) },
     { id: 'bs', label: 'Neraca', icon: React.createElement(Landmark) },
+    { id: 'cashflow', label: 'Arus Kas', icon: React.createElement(Waves) },
+    { id: 'equity', label: 'Perubahan Ekuitas', icon: React.createElement(PieChart) },
     { id: 'charity', label: 'Dana Kebajikan', icon: React.createElement(HeartHandshake) },
     { id: 'recon', label: 'Rekonsiliasi Piutang', icon: React.createElement(ListChecks) },
     { id: 'migration', label: 'Migrasi & Saldo Awal', icon: React.createElement(Upload) },
     { id: 'payables', label: 'Hutang Pemasok', icon: React.createElement(Truck) },
+    { id: 'purchase-orders', label: 'Purchase Order', icon: React.createElement(ClipboardList) },
     { id: 'consignment', label: 'Barang Konsinyasi', icon: React.createElement(PackageOpen) },
     { id: 'bankrec', label: 'Rekonsiliasi Bank', icon: React.createElement(Landmark) },
     { id: 'claims', label: 'Klaim Pemasok', icon: React.createElement(ShieldAlert) },

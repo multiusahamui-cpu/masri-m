@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { db } from '../db/client.js';
-import { branchExpenses, cashierShifts, notifications, payments, refunds, users, type BranchExpense, type CashierShift } from '../db/schema.js';
+import { branchExpenses, cashierShifts, notifications, payments, refunds, users, type BranchExpense, type CashierShift , supplierPayments } from '../db/schema.js';
 import { HttpError } from './http.js';
 import { getConfig } from './config.js';
 import type { Tx } from './stock.js';
@@ -64,12 +64,15 @@ export async function shiftSummary(s: CashierShift, tx: Db = db) {
       .from(branchExpenses).where(and(eq(branchExpenses.shiftId, s.id), eq(branchExpenses.status, 'paid'), eq(branchExpenses.method, 'cash')));
   const rfd = await tx.select({ id: refunds.id, no: refunds.refundNo, sourceNo: refunds.sourceNo, amount: refunds.amount, at: refunds.paidAt })
       .from(refunds).where(and(eq(refunds.shiftId, s.id), eq(refunds.status, 'paid'), eq(refunds.method, 'cash')));
+  const sup = await tx.select({ id: supplierPayments.id, no: supplierPayments.paymentNo, note: supplierPayments.note, amount: supplierPayments.amount, at: supplierPayments.paidAt })
+      .from(supplierPayments).where(and(eq(supplierPayments.shiftId, s.id), eq(supplierPayments.method, 'cash')));
   const cashIn = round(ins.reduce((t, r) => t + r.amount + r.tazir, 0));
-  const cashOut = round(exp.reduce((t, r) => t + r.amount, 0) + rfd.reduce((t, r) => t + r.amount, 0));
+  const cashOut = round(exp.reduce((t, r) => t + r.amount, 0) + rfd.reduce((t, r) => t + r.amount, 0) + sup.reduce((t, r) => t + r.amount, 0));
   const movements = [
     ...ins.map((r) => ({ type: 'in' as const, no: r.no, label: `${r.kind === 'installment' ? 'Angsuran' : r.kind === 'down_payment' ? 'Uang muka' : 'Order'} ${r.refNo}${r.tazir ? ` (+ ta'zir ${fmt(r.tazir)})` : ''}`, amount: round(r.amount + r.tazir), at: r.at })),
     ...exp.map((r) => ({ type: 'out' as const, no: r.no, label: `Biaya: ${r.description}`, amount: r.amount, at: r.at })),
     ...rfd.map((r) => ({ type: 'out' as const, no: r.no, label: `Refund ${r.sourceNo}`, amount: r.amount, at: r.at })),
+    ...sup.map((r) => ({ type: 'out' as const, no: r.no, label: `Bayar pemasok${r.note ? ` (${r.note})` : ''}`, amount: r.amount, at: r.at })),
   ].sort((a, b) => String(a.at).localeCompare(String(b.at)));
   return { cashIn, cashOut, expectedCash: round(s.openingCash + cashIn - cashOut), movements };
 }

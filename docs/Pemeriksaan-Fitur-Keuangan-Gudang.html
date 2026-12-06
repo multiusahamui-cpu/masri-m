@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pemeriksaan Fitur Bookkeeping, Kasir & Gudang Pusat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  dokumen kerja untuk pemilik & pimpinan Masri-M: tenang, lengkap, mudah dipindai
+   IDEA   buku pedoman operasional perusahaan: bab berjudul kesimpulan, tabel rapi, peta sistem di halaman depan
+   PICTURE peta arsitektur: pengguna → server → penyimpanan & penyedia, dengan panah berlabel
+   COLOUR hijau Masri-M #047857 dominan, hijau tua #064e3b, emas #d97706 untuk peringatan; putih / malam hijau gelap
+   TYPE   Plus Jakarta Sans untuk judul, Inter untuk teks
+   LAYOUT pita judul hijau penuh; ringkasan + peta di layar pertama; bab satu kolom 1100px, tabel penuh lebar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1a15);--ink:light-dark(#10201b,#e4efe9);--mut:light-dark(#4a5d56,#9fb5ac);--line:light-dark(#d7e3dd,#22392f);--soft:light-dark(#ecfdf5,#11261e);--pri:light-dark(#047857,#34d399);--deep:#064e3b;--gold:light-dark(#b45309,#f59e0b);--goldsoft:light-dark(#fff7e6,#2a2010)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800;margin-bottom:14px}
+h3{font-size:19px;font-weight:700;margin:26px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--pri)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1140px;margin:0 auto}
+.top{background:var(--deep);color:#ecfdf5}
+.top p{color:#c7eadb;font-size:18px}
+.top .meta{font-size:14px;color:#9fd8c0;margin-top:14px}
+.lead{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:22px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin-top:18px}
+.kpi{background:#0a5c46;border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font:800 26px/1.1 "Plus Jakarta Sans",sans-serif;color:#fff}
+.kpi span{font-size:13.5px;color:#c7eadb}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--pri);color:var(--pri);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+figure{margin:22px 0 0}
+figcaption{font-size:14px;color:var(--mut);margin-top:8px;max-width:80ch}
+.scroll{overflow-x:auto}
+.map{min-width:760px;width:100%;height:auto;display:block;color:var(--ink)}
+.map text{font:13px Inter,sans-serif;fill:currentColor}
+.map .t{font-weight:700;font-size:14px}
+.map .s{font-size:11.5px;fill:var(--mut)}
+.map .zone{fill:var(--soft);stroke:var(--pri);stroke-width:1.2}
+.map .box{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+.map .key{fill:var(--bg);stroke:var(--pri);stroke-width:2}
+.map .ln{stroke:currentColor;stroke-width:1.3;fill:none;opacity:.7}
+.map .lb{font-size:11.5px;fill:var(--pri);font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+section{border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0 6px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13.5px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink)}
+td b{font-weight:600}
+.tag{display:inline-block;font-size:12.5px;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--pri);white-space:nowrap;font-weight:600}
+.warn{background:var(--goldsoft);border-left:4px solid var(--gold);padding:12px 16px;border-radius:6px;margin:14px 0;max-width:none}
+.warn b{color:var(--gold)}
+.note{background:var(--soft);border-left:4px solid var(--pri);padding:12px 16px;border-radius:6px;margin:14px 0}
+.route{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:10px;counter-reset:st}
+.route li{position:relative;border:1px solid var(--line);border-top:4px solid var(--pri);border-radius:8px;padding:12px 14px 12px;counter-increment:st;background:var(--bg)}
+.route li::before{content:counter(st);position:absolute;top:10px;right:12px;font:800 18px "Plus Jakarta Sans",sans-serif;color:var(--line)}
+.route b{display:block;font-family:"Plus Jakarta Sans",sans-serif;font-size:16px;margin-bottom:2px}
+.route span{font-size:14px;color:var(--mut)}
+.route .who{display:inline-block;margin-top:6px;font-size:12.5px;color:var(--pri);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:18px 28px}
+ul.chk{list-style:none;padding:0;margin:6px 0}
+ul.chk li{padding:5px 0 5px 28px;position:relative;border-bottom:1px dashed var(--line);font-size:15px}
+ul.chk li::before{content:"";position:absolute;left:2px;top:9px;width:15px;height:15px;border:2px solid var(--pri);border-radius:4px}
+.time{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 18px;margin-top:12px}
+.time dt{font:700 15px "Plus Jakarta Sans",sans-serif;color:var(--pri);padding:12px 0;border-top:1px solid var(--line);white-space:nowrap}
+.time dd{margin:0;padding:12px 0;border-top:1px solid var(--line);font-size:15px}
+.time dd b{display:block}
+dl.gl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;font-size:15px}
+dl.gl dt{font-weight:600}dl.gl dd{margin:0;color:var(--mut)}
+footer{background:var(--deep);color:#c7eadb;font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12.5px}.stack td:empty{display:none}.time,dl.gl{grid-template-columns:minmax(0,1fr)}.time dd{border-top:0;padding-top:0}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>
+.ok{color:var(--pri);font-weight:700}.no{color:#b91c1c;font-weight:700}.part{color:var(--gold);font-weight:700}
+.route.bad li{border-top-color:#b91c1c}.route.bad .who{color:#b91c1c}
+</style>
+</head><body>
+<header class="band top"><div class="wrap">
+ <h1>Pemeriksaan Fitur Bookkeeping, Kasir &amp; Gudang Pusat</h1>
+ <div class="lead"><p>Semua menu ketiga peran terbuka dan berjalan tanpa galat. Pembukuan sudah lengkap untuk jurnal, buku besar, neraca saldo, laba rugi, dan neraca, tetapi <b>laporan arus kas belum ada</b>. Celah terbesar ada di alur pengadaan: <b>belum ada Purchase Order, belum ada Surat Perintah Bayar yang disetujui Business Manager, dan pembayaran pemasok tidak lewat Kasir</b>. Bookkeeping saat ini bisa mencatat faktur sekaligus membayarnya sendiri.</p></div>
+ <div class="kpis">
+  <div class="kpi"><b>35 / 35</b><span>menu terbuka tanpa galat</span></div>
+  <div class="kpi"><b>43 akun</b><span>bagan akun standar (COA)</span></div>
+  <div class="kpi"><b>2</b><span>laporan pokok belum ada: arus kas &amp; perubahan ekuitas</span></div>
+  <div class="kpi"><b>0</b><span>persetujuan pada pembayaran pemasok</span></div>
+ </div>
+ <p class="meta">6 Desember 2026 · untuk pemilik &amp; pimpinan Masri-M · diuji dengan browser memakai data uji lengkap (order, cicilan, stok, hutang, kas)</p>
+</div></header>
+
+<nav class="scroll" aria-label="Daftar isi"><a href="#uji">Hasil uji menu</a><a href="#buku">Pembukuan</a><a href="#kasir">Kasir</a><a href="#gudang">Gudang Pusat</a><a href="#alur">Alur pengadaan &amp; hutang</a><a href="#paperless">Dokumen digital</a><a href="#saran">Usulan</a></nav>
+
+<section class="band" id="uji"><div class="wrap">
+ <h2>Hasil uji: setiap menu terbuka, berisi data, tanpa galat</h2>
+ <p>Setiap menu diklik satu per satu sebagai pengguna sungguhan. Yang dicatat: galat JavaScript, panggilan ke server yang gagal, dan halaman yang kosong atau tidak selesai dimuat.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Peran</th><th>Menu diuji</th><th>Hasil</th><th>Catatan</th></tr></thead>
+  <tbody>
+   <tr><td><b>Bookkeeping</b></td><td>17</td><td class="ok">Semua berjalan</td><td>Tulisan merah yang tampil adalah status data (faktur lewat jatuh tempo, selisih rekonsiliasi bank), bukan galat</td></tr>
+   <tr><td><b>Kasir</b></td><td>7</td><td class="ok">Semua berjalan</td><td>Shift, kwitansi, dan laporan kas harian cocok dengan transaksi</td></tr>
+   <tr><td><b>Gudang Pusat</b></td><td>11</td><td class="ok">Semua berjalan</td><td>Termasuk menu baru Pre-order dan Konsinyasi</td></tr>
+  </tbody>
+ </table></div>
+ <p>Uji ini memastikan menu dan datanya tampil dengan benar. Setiap transaksi di baliknya juga sudah diuji otomatis: 93 skenario, mencakup jurnal yang harus seimbang dan neraca A = K + E.</p>
+</div></section>
+
+<section class="band" id="buku"><div class="wrap">
+ <h2>Pembukuan: COA &amp; jurnal sudah kuat, laporan arus kas belum ada</h2>
+ <h3>Bagan akun (COA) untuk buku besar</h3>
+ <p>Ada <b>43 akun standar</b>: 12 aset, 8 kewajiban, 3 ekuitas, 5 pendapatan, dan 15 beban. Kodenya mengikuti pola 1xxx aset sampai 6xxx beban, termasuk akun khas syariah: Piutang Murabahah (1201), Margin Ditangguhkan (1202), Dana Kebajikan/ta'zir (2301), dan Rekening Antar Kantor (1901). Akun sistem dikunci karena dipakai jurnal otomatis. Bookkeeping bisa menambah akun sendiri untuk jurnal manual.</p>
+ <h3>Jurnal &amp; penomoran</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Jenis</th><th>Format nomor</th><th>Dibuat oleh</th><th>Aturan</th></tr></thead>
+  <tbody>
+   <tr><td><b>Jurnal otomatis</b></td><td><code>JU-2612-000139</code></td><td>Sistem, dari setiap transaksi: kasir, stok, faktur, bayar, refund, dll.</td><td>Satu dokumen sumber menghasilkan tepat satu jurnal (tidak bisa ganda); tidak bisa dihapus atau diubah</td></tr>
+   <tr><td><b>Jurnal manual</b></td><td><code>JM-2612-000140</code></td><td>Bookkeeping</td><td>Wajib seimbang dan berketerangan; ditolak bila periodenya sudah ditutup</td></tr>
+   <tr><td><b>Jurnal pembalik</b></td><td><code>JB-2612-000141</code></td><td>Bookkeeping</td><td>Satu-satunya cara mengoreksi jurnal manual; jurnal aslinya tetap tercatat</td></tr>
+  </tbody>
+ </table></div>
+ <p>Format nomor: jenis, tahun-bulan, lalu urutan yang tidak pernah berulang. Setiap jurnal menyimpan tautan ke dokumen sumbernya (PAY-, GR-, AP-, EXP-, dll.), jadi setiap angka bisa ditelusuri ke transaksi aslinya. Setiap kantor otomatis seimbang lewat Rekening Antar Kantor.</p>
+ <h3>Kelengkapan laporan keuangan</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Laporan</th><th>Status</th><th>Keterangan</th></tr></thead>
+  <tbody>
+   <tr><td><b>Neraca</b> (posisi keuangan)</td><td class="ok">Ada</td><td>Per tanggal; per kantor &amp; konsolidasi; tanda "Seimbang"; unduh CSV</td></tr>
+   <tr><td><b>Laba Rugi</b></td><td class="ok">Ada</td><td>Per periode; per kantor &amp; konsolidasi; margin Murabahah diakui sesuai kas angsuran (PSAK 102)</td></tr>
+   <tr><td><b>Neraca Saldo</b> &amp; <b>Buku Besar</b></td><td class="ok">Ada</td><td>Saldo awal, mutasi, saldo akhir; buku besar per akun dengan saldo berjalan</td></tr>
+   <tr><td><b>Laporan Dana Kebajikan</b></td><td class="ok">Ada</td><td>Sumber (ta'zir) &amp; penyaluran; laporan khas syariah (PSAK 101)</td></tr>
+   <tr><td><b>Laporan Arus Kas</b></td><td class="no">Belum ada</td><td>Arus kas operasi, investasi, pendanaan; kas awal ke kas akhir</td></tr>
+   <tr><td><b>Laporan Perubahan Ekuitas</b></td><td class="no">Belum ada</td><td>Modal &amp; laba ditahan awal → akhir periode</td></tr>
+   <tr><td>Pendukung</td><td class="part">Sebagian</td><td>Rekonsiliasi bank &amp; piutang, umur hutang: ada. Catatan atas laporan keuangan dan cetak PDF bertanda persetujuan: belum</td></tr>
+  </tbody>
+ </table></div>
+</div></section>
+
+<section class="band" id="kasir"><div class="wrap">
+ <h2>Kasir: 7 menu, semuanya untuk uang dari dan ke nasabah</h2>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Menu</th><th>Fungsi</th></tr></thead>
+  <tbody>
+   <tr><td><b>Terima Angsuran</b></td><td>Cari akad, terima tunai/transfer, ta'zir terpisah, pelunasan dipercepat dengan ibra'; kwitansi PAY- bisa dicetak</td></tr>
+   <tr><td><b>Terima Uang Muka</b></td><td>Uang muka + ongkir akad; begitu lunas akad berlaku dan pengiriman dibuat otomatis</td></tr>
+   <tr><td><b>Order Tunai</b></td><td>Terima bayar order "bayar di kasir", pantau VA/QRIS, batalkan yang tidak jadi; termasuk status pre-order</td></tr>
+   <tr><td><b>Angsuran Jatuh Tempo</b></td><td>Daftar nasabah menunggak atau jatuh tempo 7 hari ke depan</td></tr>
+   <tr><td><b>Laporan Kas Harian</b></td><td>Rekap penerimaan per metode (tunai, VA, transfer), ta'zir, ibra', kas keluar</td></tr>
+   <tr><td><b>Kas Keluar</b></td><td>Membayar <b>biaya operasional cabang</b> dan <b>refund nasabah</b>; keduanya hanya muncul setelah disetujui Manager Cabang / Business Manager; ada voucher cetak</td></tr>
+   <tr><td><b>Shift &amp; Setoran</b></td><td>Buka dengan saldo awal, tutup dengan hitung fisik dan setoran bank, diverifikasi Manager Cabang</td></tr>
+  </tbody>
+ </table></div>
+ <div class="warn"><b>Belum ada:</b> pembayaran ke pemasok tidak lewat kasir sama sekali. Di Kas Keluar hanya ada biaya cabang dan refund. Pola persetujuan yang sudah dipakai untuk biaya cabang (diajukan, disetujui, lalu dibayar kasir) belum diterapkan untuk hutang pemasok.</div>
+</div></section>
+
+<section class="band" id="gudang"><div class="wrap">
+ <h2>Gudang Pusat: arus barang lengkap, tetapi barang masuk tanpa pesanan pembelian</h2>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Alur</th><th>Dokumen</th><th>Persetujuan</th><th>Jurnal otomatis</th></tr></thead>
+  <tbody>
+   <tr><td><b>Barang masuk dari pemasok</b> (DO masuk)</td><td>Penerimaan Barang GR-…, mencatat no. surat jalan pemasok</td><td class="no">Tidak ada, dan tidak ada PO</td><td>Dr Persediaan · Cr Hutang Dagang</td></tr>
+   <tr><td><b>Barang keluar ke cabang</b> (DO keluar)</td><td>Transfer TRF-…: diminta, disetujui, dikirim, diterima, selisih dicatat</td><td class="ok">Manager Cabang</td><td>Persediaan → dalam perjalanan → persediaan cabang</td></tr>
+   <tr><td><b>Barang keluar ke nasabah</b></td><td>Pengiriman SHP-… dengan bukti terima / kode ambil</td><td>Mengikuti order / akad</td><td>Harga pokok penjualan / penjualan Murabahah</td></tr>
+   <tr><td><b>Opname, karantina, konsinyasi, pre-order</b></td><td>ADJ-, QRN-, KSG-, antrean</td><td class="part">Sebagian</td><td>Selisih persediaan, klaim pemasok, pembelian titipan</td></tr>
+  </tbody>
+ </table></div>
+</div></section>
+
+<section class="band" id="alur"><div class="wrap">
+ <h2>Alur pengadaan &amp; hutang pemasok: belum ada Surat Perintah Bayar</h2>
+ <p>Pertanyaan Bapak: <i>apakah setiap DO masuk yang disetujui menimbulkan Surat Perintah Bayar di kasir yang disetujui Business Manager?</i> Jawabannya <b>belum</b>. Alur saat ini:</p>
+ <ol class="route bad">
+  <li><b>Barang diterima</b><span>Gudang mencatat penerimaan langsung, tanpa PO</span><span class="who">Gudang · tanpa persetujuan</span></li>
+  <li><b>Hutang tercatat</b><span>Dr Persediaan · Cr 2101 Hutang Dagang, otomatis</span><span class="who">Sistem</span></li>
+  <li><b>Faktur pemasok</b><span>Bookkeeping mencatat faktur; nilainya dicek terhadap penerimaan (selisih maks. 20%)</span><span class="who">Bookkeeping</span></li>
+  <li><b>Pembayaran</b><span>Bookkeeping langsung mencatat bayar transfer/tunai; Dr Hutang · Cr Bank/Kas</span><span class="who">Bookkeeping · tanpa persetujuan</span></li>
+ </ol>
+ <div class="warn"><b>Risiko pengendalian:</b> satu orang (Bookkeeping) bisa mencatat faktur dan membayarnya sendiri, tanpa persetujuan Business Manager. Pembayaran "tunai" mengurangi kas di buku tanpa lewat laci kasir, sehingga hitung fisik kasir bisa tidak cocok. Barang juga bisa diterima tanpa pesanan resmi. Ini bertentangan dengan pemisahan tugas di Panduan Umum.</div>
+ <p><b>Usulan alur (paperless, berjejak):</b></p>
+ <ol class="route">
+  <li><b>Purchase Order</b><span>PO-… dari kebutuhan stok / pre-order; harga &amp; jumlah disepakati; dikirim ke pemasok via WhatsApp/email</span><span class="who">Gudang / System Admin → disetujui BM</span></li>
+  <li><b>Penerimaan atas PO</b><span>GR merujuk PO; jumlah lebih/kurang ditandai; bukti terima digital</span><span class="who">Gudang</span></li>
+  <li><b>Faktur &amp; pencocokan 3 arah</b><span>PO ↔ GR ↔ faktur dicocokkan otomatis; scan faktur dilampirkan</span><span class="who">Bookkeeping</span></li>
+  <li><b>Surat Perintah Bayar</b><span>SPB-… dari faktur jatuh tempo; di atas batas nilai perlu 2 persetujuan</span><span class="who">Bookkeeping → disetujui BM</span></li>
+  <li><b>Pembayaran</b><span>Transfer dengan no. referensi bank, atau tunai lewat Kas Keluar kasir Pusat (masuk shift)</span><span class="who">Bookkeeping / Kasir</span></li>
+  <li><b>Bukti &amp; jurnal</b><span>Bukti bayar digital ke pemasok; jurnal otomatis; dicocokkan di Rekonsiliasi Bank</span><span class="who">Sistem</span></li>
+ </ol>
+ <p>Akun yang terlibat tetap sama dan sudah tersedia: 1301 Persediaan, 2101 Hutang Dagang (buku pembantu per pemasok), 1401 PPN Masukan, 1102 Bank / 1101 Kas, 2102 Hutang Konsinyasi. Yang perlu ditambahkan adalah dokumen dan langkah persetujuannya.</p>
+</div></section>
+
+<section class="band" id="paperless"><div class="wrap">
+ <h2>Dokumen digital: sisi nasabah sudah lengkap, sisi pemasok belum</h2>
+ <div class="cols">
+  <div><h3>Sudah ada (bisa dicetak / disimpan PDF)</h3><ul class="chk">
+   <li>Kwitansi pembayaran nasabah (angsuran, uang muka, order)</li><li>Akad Murabahah</li><li>Voucher biaya operasional &amp; refund</li><li>Jejak audit: siapa, kapan, dan apa yang berubah untuk setiap persetujuan &amp; transaksi</li></ul></div>
+  <div><h3>Belum ada</h3><ul class="chk">
+   <li>Purchase Order</li><li>Bukti Penerimaan Barang (BPB)</li><li>Surat jalan transfer pusat → cabang</li><li>Surat Perintah Bayar &amp; bukti bayar pemasok</li><li>Lampiran scan faktur pemasok</li><li>Cetak laporan keuangan (saat ini hanya CSV)</li></ul></div>
+ </div>
+</div></section>
+
+<section class="band" id="saran"><div class="wrap">
+ <h2>Usulan perbaikan, urut prioritas</h2>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>#</th><th>Pekerjaan</th><th>Manfaat</th><th>Besar pekerjaan</th></tr></thead>
+  <tbody>
+   <tr><td>1</td><td><b>Laporan Arus Kas &amp; Perubahan Ekuitas</b> (metode langsung dari jurnal kas/bank) + cetak laporan</td><td>Laporan keuangan pokok lengkap</td><td>Kecil</td></tr>
+   <tr><td>2</td><td><b>Surat Perintah Bayar</b>: persetujuan Business Manager (2 tingkat di atas batas), bayar transfer oleh Bookkeeping atau tunai lewat Kas Keluar kasir</td><td>Menutup celah pengendalian terbesar</td><td>Sedang</td></tr>
+   <tr><td>3</td><td><b>Purchase Order</b> + penerimaan atas PO + pencocokan 3 arah</td><td>Barang masuk dan hutang hanya yang dipesan resmi</td><td>Sedang–besar</td></tr>
+   <tr><td>4</td><td><b>Dokumen cetak/PDF</b>: PO, BPB, surat jalan transfer, SPB, bukti bayar; lampiran scan faktur</td><td>Paperless penuh dan mudah diaudit</td><td>Sedang</td></tr>
+  </tbody>
+ </table></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Pemeriksaan per 6 Desember 2026 pada versi aplikasi 8289128. Metode: setiap menu peran Bookkeeping (acc@), Kasir (ksr.pyk@), dan Gudang Pusat (wh@) dibuka di browser dengan data uji lengkap; galat dan panggilan server yang gagal dicatat; fungsi transaksi diperiksa dari kode dan 93 tes otomatis.</p></div></footer>
+</body>
+</html>

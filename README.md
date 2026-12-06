@@ -347,6 +347,7 @@ docker compose logs -f api         # API logs
 [docs/AKUN-NASABAH.md](docs/AKUN-NASABAH.md) (customer security, profile, wallet) ·
 [docs/SANDBOX.md](docs/SANDBOX.md) (provider sandbox accounts & end-to-end checklist) ·
 [docs/MIGRASI-KONTRAK.md](docs/MIGRASI-KONTRAK.md) (migrating running contracts & opening balances from the manual system) ·
+[docs/PENGADAAN-PEMBAYARAN.md](docs/PENGADAAN-PEMBAYARAN.md) (purchase orders, payment orders & approvals) ·
 [docs/KEPATUHAN.md](docs/KEPATUHAN.md) (legal, sharia board, data protection) ·
 [docs/HARDENING.md](docs/HARDENING.md) · [ROADMAP.md](ROADMAP.md) ·
 `docs/Panduan-Pengguna-Masri-M.docx` (user guide) · `docs/Arsitektur-Teknis-Masri-M.docx` (technical architecture).

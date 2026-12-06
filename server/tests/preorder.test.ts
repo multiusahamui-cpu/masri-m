@@ -73,7 +73,9 @@ test('Checkout pre-order: kuota, bayar di kasir -> menunggu barang (bukan dikiri
 
 test('Barang datang -> dialokasikan FIFO; ambil sendiri hanya dari cabang pengambilan; batal pre-order = refund', async () => {
   const wh = await login('wh@masri-m.local');
-  r = await wh.post('/inventory/receipts', { supplierName: 'Pemasok Uji PO', items: [{ productId: ctx.pid, qty: 3, unitCost: 1_600_000 }] });
+  const sup = (await q1(`select id from suppliers where code='SUP-ELN'`)).id;
+  r = await wh.post('/purchase-orders', { supplierId: sup, items: [{ productId: ctx.pid, qty: 3, unitCost: 1_600_000 }] });
+  r = await wh.post('/inventory/receipts', { purchaseOrderId: r.purchaseOrder.id, items: [{ productId: ctx.pid, qty: 3 }] });
   check(r.s === 201, `penerimaan barang di Gudang Pusat ${r.error ?? ''}`);
   const res = await allocatePreorders();
   check(res.ready === 1, `1 order siap (${JSON.stringify(res)})`);

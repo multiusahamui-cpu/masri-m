@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { parseAmount, parseDate, parseStatement } from '../src/lib/bankrec.js';
 import { unsubscribeToken } from '../src/lib/promo.js';
-import { call, customerLogin, login, pool, pub, q1, startApp, startFakes } from './helpers.js';
+import { api, call, customerLogin, login, pool, pub, q1, startApp, startFakes } from './helpers.js';
 import { activeCredit, ensureShift } from './helpers.js';
 
 /** Kelompok 2: hutang pemasok, rekonsiliasi bank, karantina & klaim, iqalah, pengiriman terpisah, promo & kampanye. */
@@ -55,7 +55,14 @@ test('HUTANG PEMASOK: GR bernilai → faktur → bayar sebagian & lunas → umur
   const p = await q1(`select id from products where sku='TV-LG-43UR'`);
   ctx.tv = p.id;
   r = await wh.post('/inventory/receipts', { supplierId: ctx.sup.id, supplierRef: 'SJ-001', items: [{ productId: p.id, qty: 4, unitCost: 3_000_000 }] });
-  check(r.s === 201 && r.receipt.supplierName === 'PT Pemasok Uji', `GR dengan pemasok master ${r.receipt?.grNo ?? r.error}`);
+  check(r.s === 400 && /Purchase Order/.test(r.error), `penerimaan tanpa PO ditolak: ${r.error}`);
+  r = await wh.post('/purchase-orders', { supplierId: ctx.sup.id, items: [{ productId: p.id, qty: 4, unitCost: 3_000_000 }] });
+  check(r.s === 201 && r.purchaseOrder.status === 'submitted' && r.purchaseOrder.requiredApprovals === 1, `PO 12 jt menunggu persetujuan BM ${r.error ?? ''}`);
+  const po = r.purchaseOrder;
+  r = await bm.post(`/approvals/po/${po.id}`, { decision: 'approve', note: 'Sesuai kebutuhan stok' });
+  check(r.s === 200 && r.status === 'approved', `BM menyetujui PO ${r.error ?? ''}`);
+  r = await wh.post('/inventory/receipts', { purchaseOrderId: po.id, supplierRef: 'SJ-001', items: [{ productId: p.id, qty: 4 }] });
+  check(r.s === 201 && r.receipt.supplierName === 'PT Pemasok Uji' && r.receipt.purchaseOrderId === po.id, `GR atas PO ${r.receipt?.grNo ?? r.error}`);
   ctx.gr = r.receipt;
   r = await acc.get('/payables/uninvoiced?country=ID');
   const u = r.receipts.find((x: any) => x.id === ctx.gr.id);
@@ -67,11 +74,19 @@ test('HUTANG PEMASOK: GR bernilai → faktur → bayar sebagian & lunas → umur
   ctx.inv = r.invoice;
   r = await acc.post('/payables/invoices', { supplierId: ctx.sup.id, receiptId: ctx.gr.id, supplierInvoiceNo: 'INV-78', invoiceDate: today(), subtotal: 12_000_000 });
   check(r.s === 409, 'GR yang sama tidak bisa difakturkan dua kali');
-  r = await acc.post(`/payables/invoices/${ctx.inv.id}/pay`, { amount: 20_000_000, method: 'transfer', bankRef: 'X' });
-  check(r.s === 400, 'bayar melebihi sisa hutang ditolak');
-  r = await acc.post(`/payables/invoices/${ctx.inv.id}/pay`, { amount: 5_000_000, method: 'transfer', bankRef: 'TRF-AP-1' });
-  check(r.s === 201, `bayar sebagian ${r.payment?.paymentNo}`);
-  ctx.apPay = r.payment;
+  r = await call('PUT', `${api()}/suppliers/${ctx.sup.id}`, { code: 'SUP-TST', name: 'PT Pemasok Uji', countryCode: 'ID', address: 'Jakarta', bankName: 'BCA', accountNo: '7770001', accountName: 'PT Pemasok Uji', paymentTermsDays: 30 }, { cookie: acc.cookie });
+  check(r.s === 200 && r.supplier.accountNo === '7770001', `Bookkeeping melengkapi rekening pemasok ${r.error ?? ''}`);
+  check(ctx.inv.matchStatus === 'matched', `faktur cocok 3 arah dengan PO: ${ctx.inv.matchNote}`);
+  r = await acc.post(`/payables/invoices/${ctx.inv.id}/pay`, { amount: 5_000_000, method: 'transfer', bankRef: 'X' });
+  check(r.s === 409 && /Surat Perintah Bayar/.test(r.error), 'bayar langsung tanpa SPB ditolak');
+  r = await acc.post('/payment-orders', { items: [{ invoiceId: ctx.inv.id, amount: 20_000_000 }], method: 'transfer' });
+  check(r.s === 400, 'SPB melebihi sisa hutang ditolak');
+  r = await acc.post('/payment-orders', { items: [{ invoiceId: ctx.inv.id, amount: 5_000_000 }], method: 'transfer' });
+  check(r.s === 201 && r.paymentOrder.status === 'approved' && r.paymentOrder.requiredApprovals === 0, `SPB 5 jt (tidak melebihi batas) disetujui otomatis ${r.error ?? ''}`);
+  ctx.spb = r.paymentOrder;
+  r = await acc.post(`/payment-orders/${ctx.spb.id}/pay`, { bankRef: 'TRF-AP-1' });
+  check(r.s === 200 && r.paymentOrder.status === 'paid', `SPB dibayar transfer ${r.payments?.[0]?.paymentNo ?? r.error}`);
+  ctx.apPay = r.payments[0];
   r = await acc.get('/payables/aging?country=ID');
   const s = r.suppliers.find((x: any) => x.supplierId === ctx.sup.id);
   check(s && s.total === 8_320_000 && s.current === 8_320_000, `umur hutang pemasok uji: ${JSON.stringify(s)}`);
@@ -81,6 +96,8 @@ test('HUTANG PEMASOK: GR bernilai → faktur → bayar sebagian & lunas → umur
   check(r.s === 403, 'gudang tidak bisa melihat hutang');
   r = await bm.post(`/payables/invoices/${ctx.inv.id}/pay`, { amount: 1, method: 'cash' });
   check(r.s === 403, 'BM hanya membaca');
+  r = await bm.post(`/payment-orders/${ctx.spb.id}/pay`, { bankRef: 'X' });
+  check(r.s === 403, 'BM tidak mengeksekusi pembayaran');
 });
 
 // ---------------------------------------------------------------------------

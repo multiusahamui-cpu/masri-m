@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpen, BookText, Scale, TrendingUp, Landmark, HeartHandshake, ListChecks, Lock, Unlock, RefreshCw, Plus, Download, Undo2, AlertTriangle,
-  CheckCircle2, LayoutDashboard, Trash2, FileSpreadsheet, Upload,
+  CheckCircle2, LayoutDashboard, Trash2, FileSpreadsheet, Upload, Printer, Waves, PieChart,
 } from 'lucide-react';
 import { api, ApiError, qs } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
@@ -76,7 +76,9 @@ const Filters: React.FC<{ f: Filter; set: (f: Filter) => void; currentUser: Auth
   const lockBranch = currentUser.roleCode === 'branch-manager';
   const country = lockBranch ? (currentUser.branch?.countryCode ?? 'ID') : (f.country ?? reportCountry);
   return (
-    <Card className="p-4 flex flex-wrap items-end gap-3">
+    <>
+    <p className="hidden print:block text-sm text-slate-600">{asOf ? `Per tanggal ${f.to}` : `Periode ${f.from} s.d. ${f.to}`} · {f.branchId ? (branches.find((b) => b.id === f.branchId)?.name ?? '') : 'Konsolidasi semua kantor'} · dicetak {new Date().toLocaleString('id-ID')}</p>
+    <Card className="p-4 flex flex-wrap items-end gap-3 print:hidden">
       {!lockBranch && <div><label className={labelCls}>Negara</label><select className={inputCls} value={country} onChange={(e) => { reportCountry = e.target.value; set({ ...f, country: e.target.value, branchId: '' }); }}>
         {Object.entries(COUNTRY_NAME).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>}
       {!asOf && <div><label className={labelCls}>Dari</label><input type="date" className={inputCls} value={f.from} onChange={(e) => set({ ...f, from: e.target.value })} /></div>}
@@ -91,8 +93,9 @@ const Filters: React.FC<{ f: Filter; set: (f: Filter) => void; currentUser: Auth
       {!asOf && <div className="flex gap-1 text-xs">
         {[['Bulan ini', monthStart()], ['Tahun ini', yearStart()]].map(([l, from]) => <button key={l} className="px-2 py-1 rounded border border-slate-300 dark:border-slate-600" onClick={() => set({ ...f, from, to: today() })}>{l}</button>)}
       </div>}
-      <div className="ml-auto flex gap-2">{children}</div>
+      <div className="ml-auto flex gap-2">{children}<button className={btnSecondary} onClick={() => window.print()} title="Cetak / simpan PDF"><Printer className="w-4 h-4" />Cetak</button></div>
     </Card>
+    </>
   );
 };
 
@@ -110,7 +113,7 @@ const BalancedBadge: React.FC<{ ok: boolean; label?: string }> = ({ ok, label })
 // ---------------------------------------------------------------------------
 // Modul utama (role Bookkeeping) & laporan baca-saja (BM, Manager Cabang)
 // ---------------------------------------------------------------------------
-export const ACCOUNTING_MENUS = ['dashboard', 'journal', 'ledger', 'trial', 'pl', 'bs', 'charity', 'recon', 'migration', 'coa', 'periods'] as const;
+export const ACCOUNTING_MENUS = ['dashboard', 'journal', 'ledger', 'trial', 'pl', 'bs', 'cashflow', 'equity', 'charity', 'recon', 'migration', 'coa', 'periods'] as const;
 
 export const AccountingModule: React.FC<{ menu: string; currentUser: AuthUser; onNavigate?: (m: string) => void }> = ({ menu, currentUser, onNavigate }) => {
   const canEdit = currentUser.roleCode === 'finance';
@@ -120,6 +123,8 @@ export const AccountingModule: React.FC<{ menu: string; currentUser: AuthUser; o
     case 'trial': return <TrialBalancePage currentUser={currentUser} />;
     case 'pl': return <IncomeStatementPage currentUser={currentUser} />;
     case 'bs': return <BalanceSheetPage currentUser={currentUser} />;
+    case 'cashflow': return <CashFlowPage currentUser={currentUser} />;
+    case 'equity': return <EquityChangesPage currentUser={currentUser} />;
     case 'charity': return <CharityPage currentUser={currentUser} canEdit={canEdit} />;
     case 'recon': return <ReconciliationPage currentUser={currentUser} />;
     case 'migration': return canEdit ? <MigrationPage /> : null;
@@ -132,7 +137,7 @@ export const AccountingModule: React.FC<{ menu: string; currentUser: AuthUser; o
 /** Laporan keuangan baca-saja untuk Business Manager & Manager Cabang. */
 export const FinancialReports: React.FC<{ currentUser: AuthUser }> = ({ currentUser }) => {
   const [tab, setTab] = useState('pl');
-  const tabs: [string, string][] = [['pl', 'Laba Rugi'], ['bs', 'Neraca'], ['trial', 'Neraca Saldo'], ['ledger', 'Buku Besar'], ['charity', 'Dana Kebajikan'], ['journal', 'Jurnal']];
+  const tabs: [string, string][] = [['pl', 'Laba Rugi'], ['bs', 'Neraca'], ['cashflow', 'Arus Kas'], ['equity', 'Perubahan Ekuitas'], ['trial', 'Neraca Saldo'], ['ledger', 'Buku Besar'], ['charity', 'Dana Kebajikan'], ['journal', 'Jurnal']];
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">{tabs.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`px-3 py-1.5 rounded-full text-sm font-semibold border ${tab === k ? 'bg-masri-primary text-white border-masri-primary' : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300'}`}>{l}</button>)}</div>
@@ -459,6 +464,66 @@ const IncomeStatementPage: React.FC<{ currentUser: AuthUser }> = ({ currentUser 
       </Filters>
       <ErrorBox message={error} onClose={() => setError(null)} />
       <Card className="overflow-x-auto p-2">{!d ? <Spinner /> : <StatementTable sections={sections} footer={footer} branches={d.branches} perBranch={perBranch && multi} />}</Card>
+    </div>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Arus kas & perubahan ekuitas
+// ---------------------------------------------------------------------------
+interface CFItem { label: string; amount: number; codes: string[] }
+interface CF { opening: number; closing: number; net: number; operating: CFItem[]; investing: CFItem[]; financing: CFItem[]; interoffice: CFItem[]; totals: Record<string, number>; balanced: boolean; branchId: string | null }
+const CashFlowPage: React.FC<{ currentUser: AuthUser }> = ({ currentUser }) => {
+  const [f, setF] = useState<Filter>({ from: monthStart(), to: today(), branchId: '', country: reportCountry });
+  const { data: d, error, setError } = useLoad<CF>(`/accounting/cash-flow${qs({ ...f })}`);
+  const fm = (v: number) => fmtCur(v, f.country);
+  const Sec: React.FC<{ title: string; items: CFItem[]; total: number; totalLabel: string }> = ({ title, items, total, totalLabel }) => (
+    <>
+      <tr><td colSpan={2} className="pt-4 pb-1 font-bold text-masri-dark dark:text-emerald-300">{title}</td></tr>
+      {items.map((i) => <tr key={i.label}><Td className="pl-6">{i.label}<span className="ml-2 text-xs text-slate-400">{i.codes.join(', ')}</span></Td><Td right>{acct(i.amount)}</Td></tr>)}
+      {!items.length && <tr><Td className="pl-6 text-slate-400">—</Td><Td right>—</Td></tr>}
+      <tr className="font-semibold border-t border-slate-200 dark:border-slate-700"><Td>{totalLabel}</Td><Td right>{acct(total)}</Td></tr>
+    </>
+  );
+  return (
+    <div className="space-y-4">
+      <PageHeader icon={<Waves className="w-6 h-6" />} title="Laporan Arus Kas" subtitle="Metode langsung dari jurnal kas, bank & dana di payment gateway · setiap baris ditelusuri ke akun lawannya" />
+      <Filters f={f} set={setF} currentUser={currentUser}>{d && <BalancedBadge ok={d.balanced} label={d.balanced ? 'Kas akhir cocok' : 'Tidak cocok'} />}</Filters>
+      <ErrorBox message={error} onClose={() => setError(null)} />
+      <Card className="overflow-x-auto p-4">{!d ? <Spinner /> : (
+        <table className="w-full text-sm max-w-3xl"><tbody>
+          <Sec title="Arus kas dari aktivitas operasi" items={d.operating} total={d.totals.operating} totalLabel="Kas bersih dari aktivitas operasi" />
+          <Sec title="Arus kas dari aktivitas investasi" items={d.investing} total={d.totals.investing} totalLabel="Kas bersih dari aktivitas investasi" />
+          <Sec title="Arus kas dari aktivitas pendanaan" items={d.financing} total={d.totals.financing} totalLabel="Kas bersih dari aktivitas pendanaan" />
+          {(d.branchId || Math.abs(d.totals.interoffice) > 0.005) && <Sec title="Transfer antar kantor" items={d.interoffice} total={d.totals.interoffice} totalLabel="Kas bersih antar kantor" />}
+          <tr className="font-bold border-t-2 border-slate-800 dark:border-slate-300"><Td className="pt-3">KENAIKAN (PENURUNAN) KAS</Td><Td right className="pt-3">{acct(d.net)}</Td></tr>
+          <tr><Td>Kas & setara kas awal periode</Td><Td right>{acct(d.opening)}</Td></tr>
+          <tr className="font-bold"><Td>KAS & SETARA KAS AKHIR PERIODE</Td><Td right>{fm(d.closing)}</Td></tr>
+        </tbody></table>)}
+      </Card>
+      <p className="text-xs text-slate-500 print:hidden">Kas & setara kas = akun 1101 Kas, 1102 Bank, 1103 Dana di Payment Gateway. Perpindahan antar akun kas (setoran kasir ke bank, pencairan gateway) tidak dihitung sebagai arus kas.</p>
+    </div>
+  );
+};
+
+interface EQ { rows: { code: string; name: string; opening: number; movement: number; income: number; closing: number }[]; totals: { opening: number; movement: number; income: number; closing: number } }
+const EquityChangesPage: React.FC<{ currentUser: AuthUser }> = ({ currentUser }) => {
+  const [f, setF] = useState<Filter>({ from: yearStart(), to: today(), branchId: '', country: reportCountry });
+  const { data: d, error, setError } = useLoad<EQ>(`/accounting/equity-changes${qs({ ...f })}`);
+  return (
+    <div className="space-y-4">
+      <PageHeader icon={<PieChart className="w-6 h-6" />} title="Laporan Perubahan Ekuitas" subtitle="Modal, laba ditahan, saldo awal migrasi, dan laba (rugi) periode berjalan" />
+      <Filters f={f} set={setF} currentUser={currentUser} />
+      <ErrorBox message={error} onClose={() => setError(null)} />
+      <Card className="overflow-x-auto">{!d ? <Spinner /> : (
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 dark:bg-slate-900/40"><tr><Th>Komponen ekuitas</Th><Th right>Saldo awal</Th><Th right>Penambahan / (pengurangan)</Th><Th right>Laba (rugi) periode</Th><Th right>Saldo akhir</Th></tr></thead>
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+            {d.rows.map((r) => <tr key={r.name}><Td>{r.code && <span className="text-xs text-slate-400 mr-2">{r.code}</span>}{r.name}</Td><Td right>{acct(r.opening)}</Td><Td right>{acct(r.movement)}</Td><Td right>{acct(r.income)}</Td><Td right className="font-semibold">{acct(r.closing)}</Td></tr>)}
+            <tr className="font-bold border-t-2 border-slate-800 dark:border-slate-300"><Td>JUMLAH EKUITAS</Td><Td right>{acct(d.totals.opening)}</Td><Td right>{acct(d.totals.movement)}</Td><Td right>{acct(d.totals.income)}</Td><Td right>{acct(d.totals.closing)}</Td></tr>
+          </tbody>
+        </table>)}
+      </Card>
     </div>
   );
 };

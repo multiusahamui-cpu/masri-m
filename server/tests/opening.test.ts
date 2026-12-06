@@ -81,8 +81,12 @@ test('Saldo awal hutang pemasok: faktur AP terbuka, pemasok baru otomatis, dibay
   const j = await jl('ap_invoice', `and e.meta->>'opening' = 'true'`);
   check(j.n === 3 && j.cr === 24_600_000 && j.opening_dr === 24_600_000 && j.accounts === '2101,3901', `jurnal hutang: Dr 3901 Cr 2101 (${JSON.stringify(j)})`);
 
-  const pay = await call('POST', `${api()}/payables/invoices/${inv.id}/pay`, { amount: 18_600_000, method: 'transfer', bankRef: 'TRF-LAMA-1' }, { cookie: acc.cookie });
-  check(pay.s === 201 || pay.s === 200, `pembayaran faktur saldo awal: ${pay.error ?? ''}`);
+  let pay = await acc.post('/payment-orders', { items: [{ invoiceId: inv.id, amount: 18_600_000 }], method: 'transfer', note: 'Pelunasan hutang saldo awal' });
+  check(pay.s === 201 && pay.paymentOrder.status === 'submitted', `SPB 18,6 jt menunggu BM ${pay.error ?? ''}`);
+  const bm = await login('bm@masri-m.local');
+  check((await bm.post(`/approvals/spb/${pay.paymentOrder.id}`, { decision: 'approve' })).status === 'approved', 'BM menyetujui SPB');
+  pay = await acc.post(`/payment-orders/${pay.paymentOrder.id}/pay`, { bankRef: 'TRF-LAMA-1' });
+  check(pay.s === 200, `pembayaran faktur saldo awal: ${pay.error ?? ''}`);
   await syncJournals();
   const ap = await q1(`select coalesce(sum(credit-debit),0)::float v from journal_lines where account_code='2101' and sub_type='supplier' and sub_id=(select supplier_id from supplier_invoices where id=$1)
     and entry_id in (select id from journal_entries where (source_type='ap_invoice' and source_id=$1::text) or (source_type='ap_payment' and source_id in (select id::text from supplier_payments where invoice_id=$1::uuid)))`, [inv.id]);

@@ -33,7 +33,9 @@ test('Terima titipan: stok bertambah, tidak menjadi persediaan Masri-M', async (
   ctx.ho = (await q1(`select id from branches where type='head_office' and country_code='ID'`)).id;
   ctx.sup = (await q1(`select id from suppliers where code='SUP-ELN'`)).id;
   const wh = await login('wh@masri-m.local');
-  r = await wh.post('/inventory/receipts', { supplierId: ctx.sup, items: [{ productId: ctx.pid, qty: 2, unitCost: 900_000 }] });
+  r = await wh.post('/purchase-orders', { supplierId: ctx.sup, items: [{ productId: ctx.pid, qty: 2, unitCost: 900_000 }] });
+  check(r.s === 201 && r.purchaseOrder.status === 'approved', `PO 1,8 jt disetujui otomatis (≤ batas) ${r.error ?? ''}`);
+  r = await wh.post('/inventory/receipts', { purchaseOrderId: r.purchaseOrder.id, items: [{ productId: ctx.pid, qty: 2 }] });
   check(r.s === 201, `stok milik sendiri 2 unit ${r.error ?? ''}`);
   const ao = await login('ao.pyk@masri-m.local');
   check((await ao.get('/consignment/lots')).s === 403, 'AO tidak melihat konsinyasi');
@@ -93,8 +95,10 @@ test('Tagihan konsinyasi: faktur pemasok dari titipan terjual, dibayar seperti h
   const inv = r.invoice;
   r = await acc.post('/consignment/settle', { supplierId: ctx.sup, upTo: today, supplierInvoiceNo: 'KSG-INV-002', invoiceDate: today, tax: 0 });
   check(r.s === 409, 'tidak ada lagi yang belum ditagih');
-  r = await call('POST', `${api()}/payables/invoices/${inv.id}/pay`, { amount: 4_000_000, method: 'transfer', bankRef: 'TRF-KSG-1' }, { cookie: acc.cookie });
-  check(r.s === 201 || r.s === 200, `bayar pemasok ${r.error ?? ''}`);
+  r = await acc.post('/payment-orders', { items: [{ invoiceId: inv.id, amount: 4_000_000 }], method: 'transfer' });
+  check(r.s === 201, `SPB tagihan konsinyasi ${r.error ?? ''}`);
+  r = await acc.post(`/payment-orders/${r.paymentOrder.id}/pay`, { bankRef: 'TRF-KSG-1' });
+  check(r.s === 200, `bayar pemasok ${r.error ?? ''}`);
   await syncJournals();
   const bal = await q1(`select coalesce(sum(credit-debit) filter (where account_code='2102'),0)::float k, coalesce(sum(credit-debit) filter (where account_code='2101'),0)::float ap
     from journal_lines where sub_type='supplier' and sub_id=$1 and entry_id in (select e.id from journal_entries e where e.source_type in ('consignment','ap_payment') or (e.source_type='ap_invoice' and e.source_id=$2))`, [ctx.sup, inv.id]);

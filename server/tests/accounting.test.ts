@@ -127,3 +127,24 @@ test('Jurnal manual: validasi, pembalik, tutup periode', async () => {
   check(tb.balanced, 'neraca saldo tetap seimbang');
   await pool.query('select 1');
 });
+
+test('Arus kas (metode langsung) & perubahan ekuitas cocok dengan neraca', async () => {
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
+  const from = '2000-01-01';
+  const cf = await acc.get(`/accounting/cash-flow?country=ID&from=${from}&to=${today}`);
+  check(cf.s === 200 && cf.balanced, `kas awal + arus bersih = kas akhir (${cf.opening} + ${cf.net} = ${cf.closing})`);
+  check(cf.operating.length >= 3 && cf.operating.some((x: any) => /angsuran Murabahah/.test(x.label)) && cf.operating.some((x: any) => /pemasok/.test(x.label)), `uraian arus kas operasi: ${cf.operating.map((x: any) => x.label).join(' | ')}`);
+  check(near(cf.totals.interoffice, 0), 'konsolidasi: transfer antar kantor saling menghapus');
+  const tb = await acc.get(`/accounting/trial-balance?country=ID&from=${from}&to=${today}`);
+  const cash = tb.rows.filter((r: any) => ['1101', '1102', '1103'].includes(r.code)).reduce((t: number, r: any) => t + r.closingDebit - r.closingCredit, 0);
+  check(near(cash, cf.closing), `kas akhir arus kas = saldo kas & bank neraca saldo (${cash})`);
+  const pyk = await q1(`select id from branches where code='PYK01'`);
+  const cfb = await acc.get(`/accounting/cash-flow?country=ID&branchId=${pyk.id}&from=${from}&to=${today}`);
+  check(cfb.balanced, 'arus kas per kantor juga seimbang (termasuk transfer antar kantor)');
+  const month = `${today.slice(0, 7)}-01`;
+  const eq = await acc.get(`/accounting/equity-changes?country=ID&from=${month}&to=${today}`);
+  const bs = await acc.get(`/accounting/balance-sheet?country=ID&asOf=${today}`);
+  check(eq.s === 200 && near(eq.totals.closing, bs.totalEquity.total), `ekuitas akhir = ekuitas neraca (${eq.totals.closing} vs ${bs.totalEquity.total})`);
+  const pl = await acc.get(`/accounting/income-statement?country=ID&from=${month}&to=${today}`);
+  check(near(eq.totals.income, pl.netIncome.total), 'laba periode = laba rugi');
+});

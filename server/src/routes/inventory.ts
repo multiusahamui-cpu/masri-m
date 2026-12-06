@@ -8,6 +8,7 @@ import {
 } from '../db/schema.js';
 import { HttpError, parseBody } from '../lib/http.js';
 import { requireRole } from '../middleware/auth.js';
+import { getConfig } from '../lib/config.js';
 import {
   BRANCH_STOCK_ROLES, HQ_STOCK_ROLES, adjustStock, approveTransfer, assertCanOperate, canViewTransfer, cancelTransfer,
   createTransfer, receiveGoods, receiveTransfer, shipTransfer, visibleBranchId,
@@ -160,8 +161,13 @@ inventoryRouter.post('/receipts', async (req, res) => {
     supplierName: z.string().trim().max(120).default(''),
     supplierRef: z.string().trim().max(64).nullish(),
     note: z.string().trim().max(1000).nullish(),
+    purchaseOrderId: z.uuid().nullish(),
     items: z.array(z.object({ productId: z.uuid(), qty: z.number().int().positive('Jumlah harus lebih dari 0'), unitCost: z.number().min(0).nullish() })).min(1, 'Minimal satu item'),
   }), req.body);
+  // Barang masuk dari pemasok hanya atas Purchase Order yang disetujui (Parameter Bisnis purchase.require_po)
+  if (!body.purchaseOrderId && (await getConfig<boolean>('purchase.require_po', req.user!.branch?.countryCode ?? 'ID'))) {
+    throw new HttpError(400, 'Penerimaan barang dari pemasok wajib merujuk Purchase Order yang sudah disetujui. Buat PO di menu Purchase Order.');
+  }
   res.status(201).json({ receipt: await receiveGoods(req.user!, body) });
 });
 

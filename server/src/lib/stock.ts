@@ -123,8 +123,13 @@ function assertLines(items: LineQty[]) {
   }
 }
 
-export async function receiveGoods(actor: AuthUser, input: { supplierId?: string | null; supplierName?: string; supplierRef?: string | null; note?: string | null; items: (LineQty & { unitCost?: number | null })[] }) {
+export async function receiveGoods(actor: AuthUser, input: { supplierId?: string | null; supplierName?: string; supplierRef?: string | null; note?: string | null; purchaseOrderId?: string | null; items: (LineQty & { unitCost?: number | null })[] }) {
   const ho = await headOffice(db);
+  if (input.purchaseOrderId && !input.supplierId) {
+    const { purchaseOrders } = await import('../db/schema.js');
+    const [po] = await db.select({ s: purchaseOrders.supplierId }).from(purchaseOrders).where(eq(purchaseOrders.id, input.purchaseOrderId)).limit(1);
+    input = { ...input, supplierId: po?.s ?? null };
+  }
   let supplierName = (input.supplierName ?? '').trim();
   if (input.supplierId) {
     const [sup] = await db.select().from(suppliers).where(eq(suppliers.id, input.supplierId)).limit(1);
@@ -138,12 +143,15 @@ export async function receiveGoods(actor: AuthUser, input: { supplierId?: string
   if (!regional && (actor.roleCode !== 'warehouse' || actor.branch?.type !== 'head_office')) throw new HttpError(403, 'Penerimaan barang supplier dilakukan Warehouse Pusat (atau Admin Cabang di luar negeri)');
   assertLines(input.items);
   return db.transaction(async (tx) => {
+    // Penerimaan atas PO: jumlah ≤ sisa PO, harga = harga PO
+    let poCost: Record<string, number> | null = null;
+    if (input.purchaseOrderId) poCost = (await (await import('./procurement.js')).receiveAgainstPO(tx, input.purchaseOrderId, actor, input.supplierId, input.items)).cost;
     const grNo = await nextDocNo(tx, 'GR');
     const [gr] = await tx.insert(goodsReceipts).values({
       grNo, branchId: actor.branch!.id, supplierName, supplierId: input.supplierId ?? null, supplierRef: input.supplierRef ?? null,
-      note: input.note ?? null, createdBy: actor.id,
+      note: input.note ?? null, createdBy: actor.id, purchaseOrderId: input.purchaseOrderId ?? null,
     }).returning();
-    await tx.insert(goodsReceiptItems).values(input.items.map((i) => ({ receiptId: gr.id, productId: i.productId, qty: i.qty, unitCost: i.unitCost ?? null })));
+    await tx.insert(goodsReceiptItems).values(input.items.map((i) => ({ receiptId: gr.id, productId: i.productId, qty: i.qty, unitCost: poCost?.[i.productId] ?? i.unitCost ?? null })));
     for (const i of input.items) {
       await applyMovement(tx, { productId: i.productId, branchId: gr.branchId, type: 'receipt', qty: i.qty, refType: 'goods_receipt', refId: gr.id, refNo: grNo, note: supplierName, actorId: actor.id });
     }

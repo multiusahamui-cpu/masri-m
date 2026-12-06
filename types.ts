@@ -260,7 +260,7 @@ export type ConfigValueType = 'number' | 'percent' | 'money' | 'boolean' | 'stri
 export interface BusinessConfig {
   key: string;
   countryCode: string;
-  category: 'credit' | 'tax' | 'shipping' | 'stock' | 'finance' | 'notify' | 'helpdesk' | 'assistant' | 'general';
+  category: 'credit' | 'tax' | 'shipping' | 'stock' | 'finance' | 'purchase' | 'notify' | 'helpdesk' | 'assistant' | 'general';
   label: string;
   description: string;
   valueType: ConfigValueType;

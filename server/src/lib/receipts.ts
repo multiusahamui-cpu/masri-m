@@ -13,7 +13,7 @@ import { TAX_LABEL, branchCountry, phoneEq } from './region.js';
 
 /** Data dokumen cetak: kwitansi (penerimaan) & bukti kas keluar (biaya, refund). Dirender & dicetak di browser. */
 export interface PrintDoc {
-  kind: 'receipt' | 'expense' | 'refund';
+  kind: 'receipt' | 'expense' | 'refund' | 'po' | 'grn' | 'transfer' | 'spb' | 'ap_payment';
   title: string; number: string; date: string | null; currency: string; status: string;
   company: string; branch: { name: string; address: string | null; phone: string | null };
   party: { label: string; name: string; phone?: string | null };
@@ -21,6 +21,13 @@ export interface PrintDoc {
   total: number; totalLabel: string;
   extras: { label: string; value: string }[];
   officer: string | null; notes: string[];
+  /** Tabel barang (PO, BPB, surat jalan) — menggantikan baris uraian/jumlah. */
+  table?: { head: string[]; rows: string[][]; align?: ('l' | 'r')[] };
+  /** Jejak persetujuan (dibuat, disetujui, dibayar). */
+  approvals?: { label: string; name: string; at: string | null; note?: string | null }[];
+  /** Kolom tanda tangan [jabatan, nama]; default: penyetor/penerima & petugas. */
+  signs?: [string, string][];
+  hideTotal?: boolean;
 }
 
 const METHOD: Record<string, string> = { cash: 'Tunai', transfer: 'Transfer bank', va: 'Virtual Account', qris: 'QRIS' };

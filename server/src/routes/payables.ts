@@ -1,4 +1,8 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
+import crypto from 'node:crypto';
+import { getStorage, sniffType } from '../lib/storage.js';
+import { documentFor, type DocType } from '../lib/documents.js';
+import { getConfig } from '../lib/config.js';
 import { z } from 'zod';
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../db/client.js';
@@ -106,9 +110,47 @@ payablesRouter.post('/payables/invoices/:id/cancel', requireRole('finance'), asy
 
 payablesRouter.post('/payables/invoices/:id/pay', requireRole('finance'), async (req, res) => {
   const b = parseBody(z.object({ amount: z.number().positive(), method: z.enum(['transfer', 'cash']), bankRef: z.string().trim().max(64).nullish(), paidAt: dateStr.nullish(), note: z.string().trim().max(300).nullish() }), req.body);
-  const p = await payInvoice(req.user!, z.uuid().parse(req.params.id), b);
+  const id = z.uuid().parse(req.params.id);
+  // Pembayaran pemasok lewat Surat Perintah Bayar yang disetujui (Parameter Bisnis purchase.require_payment_order)
+  const { rows: [inv] } = await db.execute<{ c: string }>(sql`select b.country_code c from supplier_invoices i join branches b on b.id = i.branch_id where i.id = ${id}`);
+  if (await getConfig<boolean>('purchase.require_payment_order', inv?.c ?? 'ID')) throw new HttpError(409, 'Pembayaran pemasok melalui Surat Perintah Bayar (SPB): buat SPB dari faktur ini; transfer dilakukan setelah disetujui, tunai dibayarkan Kasir.');
+  const p = await payInvoice(req.user!, id, b);
   await writeAudit(req, { action: 'ap.payment', entityType: 'supplier_payment', entityId: p.id, after: p });
   res.status(201).json({ payment: p });
+});
+
+// ---------------- Lampiran scan / PDF faktur pemasok (penyimpanan privat) ----------------
+payablesRouter.post('/payables/invoices/:id/attachment', requireRole('finance'), express.raw({ type: () => true, limit: 8 * 1024 * 1024 }), async (req, res) => {
+  const id = z.uuid().parse(req.params.id);
+  const filename = z.string().trim().min(1).max(150).catch('faktur').parse(req.query.filename);
+  const data = req.body as Buffer;
+  if (!Buffer.isBuffer(data) || !data.length) throw new HttpError(400, 'File kosong');
+  const type = sniffType(data);
+  if (!type) throw new HttpError(415, 'Format file harus PDF, JPG, PNG, atau WEBP');
+  const [inv] = await db.select({ id: supplierInvoices.id }).from(supplierInvoices).where(eq(supplierInvoices.id, id)).limit(1);
+  if (!inv) throw new HttpError(404, 'Faktur tidak ditemukan');
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[type];
+  const key = `supplier-invoice/${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID()}.${ext}`;
+  await getStorage().put(key, data, type);
+  await db.update(supplierInvoices).set({ attachmentKey: key, attachmentName: filename.replace(/[^\w .()-]/g, '_'), updatedAt: new Date() }).where(eq(supplierInvoices.id, id));
+  await writeAudit(req, { action: 'ap.invoice_attachment', entityType: 'supplier_invoice', entityId: id, after: { filename, size: data.length, type } });
+  res.status(201).json({ ok: true, filename });
+});
+payablesRouter.get('/payables/invoices/:id/attachment', requireRole('finance', 'biz-mgr', 'cashier'), async (req, res) => {
+  const [inv] = await db.select({ key: supplierInvoices.attachmentKey, name: supplierInvoices.attachmentName }).from(supplierInvoices).where(eq(supplierInvoices.id, z.uuid().parse(req.params.id))).limit(1);
+  if (!inv?.key) throw new HttpError(404, 'Faktur ini belum memiliki lampiran');
+  const data = await getStorage().get(inv.key);
+  const type = sniffType(data) ?? 'application/octet-stream';
+  res.set({ 'Content-Type': type, 'Content-Length': String(data.length), 'Cache-Control': 'private, max-age=600', 'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+    'Content-Disposition': `${type === 'application/pdf' ? 'attachment' : 'inline'}; filename="${encodeURIComponent(inv.name ?? 'faktur')}"` });
+  res.send(data);
+});
+
+// ---------------- Dokumen cetak pengadaan ----------------
+payablesRouter.get('/documents/:type/:id', async (req, res) => {
+  const type = z.enum(['po', 'grn', 'transfer', 'spb', 'ap_payment']).parse(req.params.type) as DocType;
+  res.json({ doc: await documentFor(type, z.uuid().parse(req.params.id), req.user!) });
 });
 
 payablesRouter.get('/payables/aging', AP, async (req, res) => {

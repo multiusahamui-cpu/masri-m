@@ -372,6 +372,7 @@ export const goodsReceipts = pgTable('goods_receipts', {
   supplierName: text('supplier_name').notNull(),
   supplierId: uuid('supplier_id').references(() => suppliers.id), // master pemasok (hutang dagang per faktur)
   supplierRef: varchar('supplier_ref', { length: 64 }), // no. surat jalan / faktur
+  purchaseOrderId: uuid('purchase_order_id'),            // PO yang diterima (lib/procurement.ts)
   note: text('note'),
   createdBy: uuid('created_by').notNull().references(() => users.id),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -1192,6 +1193,10 @@ export const supplierInvoices = pgTable('supplier_invoices', {
   paidAmount: numeric('paid_amount', { precision: 18, scale: 2, mode: 'number' }).notNull().default(0),
   status: varchar('status', { length: 16 }).notNull().default('open'), // open | partial | paid | cancelled
   note: text('note'),
+  matchStatus: varchar('match_status', { length: 16 }),   // matched | variance | no_po (pencocokan PO ↔ penerimaan ↔ faktur)
+  matchNote: text('match_note'),
+  attachmentKey: text('attachment_key'),                   // scan / PDF faktur pemasok (penyimpanan privat)
+  attachmentName: text('attachment_name'),
   createdBy: uuid('created_by').notNull().references(() => users.id),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -1211,8 +1216,79 @@ export const supplierPayments = pgTable('supplier_payments', {
   paidAt: timestamp('paid_at', { withTimezone: true }).notNull().defaultNow(),
   paidBy: uuid('paid_by').notNull().references(() => users.id),
   note: text('note'),
+  paymentOrderId: uuid('payment_order_id'),   // Surat Perintah Bayar yang dieksekusi
+  shiftId: uuid('shift_id'),                  // pembayaran tunai oleh kasir (masuk kas keluar shift)
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('ap_pay_invoice_idx').on(t.invoiceId), check('ap_pay_amount_ck', sql`${t.amount} > 0`)]);
+
+// ===========================================================================
+// PENGADAAN: Purchase Order -> penerimaan atas PO -> faktur (cocok 3 arah) -> Surat Perintah Bayar -> pembayaran
+// lib/procurement.ts. Persetujuan Business Manager di atas batas Parameter Bisnis purchase.approval_threshold.
+// ===========================================================================
+export const purchaseOrders = pgTable('purchase_orders', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  poNo: varchar('po_no', { length: 24 }).notNull().unique(),
+  supplierId: uuid('supplier_id').notNull().references(() => suppliers.id),
+  branchId: uuid('branch_id').notNull().references(() => branches.id),   // lokasi penerimaan barang
+  currency: varchar('currency', { length: 3 }).notNull(),
+  status: varchar('status', { length: 20 }).notNull().default('submitted'), // submitted | approved | partially_received | received | rejected | cancelled | closed
+  expectedDate: varchar('expected_date', { length: 10 }),
+  subtotal: numeric('subtotal', { precision: 18, scale: 2, mode: 'number' }).notNull(),
+  requiredApprovals: integer('required_approvals').notNull().default(0),
+  note: text('note'),
+  decisionNote: text('decision_note'),
+  createdBy: uuid('created_by').notNull().references(() => users.id),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('po_status_idx').on(t.status), index('po_supplier_idx').on(t.supplierId)]);
+
+export const purchaseOrderItems = pgTable('purchase_order_items', {
+  poId: uuid('po_id').notNull().references(() => purchaseOrders.id, { onDelete: 'cascade' }),
+  productId: uuid('product_id').notNull().references(() => products.id),
+  qty: integer('qty').notNull(),
+  unitCost: numeric('unit_cost', { precision: 18, scale: 2, mode: 'number' }).notNull(),
+  qtyReceived: integer('qty_received').notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.poId, t.productId] }), check('po_item_qty_ck', sql`${t.qty} > 0 and ${t.qtyReceived} >= 0`)]);
+
+/** Surat Perintah Bayar (SPB): satu pemasok, satu kantor pembayar, satu atau beberapa faktur. */
+export const paymentOrders = pgTable('payment_orders', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  spbNo: varchar('spb_no', { length: 24 }).notNull().unique(),
+  supplierId: uuid('supplier_id').notNull().references(() => suppliers.id),
+  branchId: uuid('branch_id').notNull().references(() => branches.id),
+  currency: varchar('currency', { length: 3 }).notNull(),
+  amount: numeric('amount', { precision: 18, scale: 2, mode: 'number' }).notNull(),
+  method: varchar('method', { length: 16 }).notNull(),                     // transfer | cash
+  status: varchar('status', { length: 16 }).notNull().default('submitted'), // submitted | approved | rejected | paid | cancelled
+  requiredApprovals: integer('required_approvals').notNull().default(0),
+  note: text('note'),
+  decisionNote: text('decision_note'),
+  bankName: text('bank_name'), accountNo: varchar('account_no', { length: 40 }), accountName: text('account_name'), // rekening tujuan (salinan saat SPB dibuat)
+  createdBy: uuid('created_by').notNull().references(() => users.id),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  paidAt: timestamp('paid_at', { withTimezone: true }),
+  paidBy: uuid('paid_by').references(() => users.id),
+  paidRef: varchar('paid_ref', { length: 64 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('spb_status_idx').on(t.status), check('spb_amount_ck', sql`${t.amount} > 0`)]);
+
+export const paymentOrderItems = pgTable('payment_order_items', {
+  spbId: uuid('spb_id').notNull().references(() => paymentOrders.id, { onDelete: 'cascade' }),
+  invoiceId: uuid('invoice_id').notNull().references(() => supplierInvoices.id),
+  amount: numeric('amount', { precision: 18, scale: 2, mode: 'number' }).notNull(),
+}, (t) => [primaryKey({ columns: [t.spbId, t.invoiceId] }), check('spb_item_amount_ck', sql`${t.amount} > 0`)]);
+
+/** Persetujuan Business Manager untuk PO / SPB (satu suara per orang per dokumen). */
+export const procurementApprovals = pgTable('procurement_approvals', {
+  docType: varchar('doc_type', { length: 8 }).notNull(),   // po | spb
+  docId: uuid('doc_id').notNull(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  decision: varchar('decision', { length: 8 }).notNull(),  // approve | reject
+  note: text('note'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.docType, t.docId, t.userId] })]);
 
 // ===========================================================================
 // KONSINYASI (barang titipan pemasok) — lib/consignment.ts

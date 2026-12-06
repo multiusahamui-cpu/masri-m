@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Printer } from 'lucide-react';
+import { printDocument } from '../../lib/print';
 import { api, ApiError } from '../../lib/api';
 import { Card, ErrorBox, Spinner, Modal, formatDateTime, inputCls, labelCls, btnPrimary, btnSecondary } from '../superadmin/ui';
 import { LinesEditor, Line } from './LinesEditor';
@@ -18,13 +19,13 @@ export const ReceiptsPanel: React.FC<{ canCreate: boolean; onChanged?: () => voi
 
   return (
     <div className="space-y-3">
-      {canCreate && <div className="flex justify-end"><button className={btnPrimary} onClick={() => setCreating(true)}><Plus className="w-4 h-4" /> Catat Penerimaan Barang</button></div>}
+      {canCreate && <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-slate-600 dark:text-slate-300">Barang dari pemasok diterima atas Purchase Order: menu <b>Purchase Order → Terima barang</b>.</p><button className={btnSecondary} onClick={() => setCreating(true)}><Plus className="w-4 h-4" /> Penerimaan tanpa PO</button></div>}
       <ErrorBox message={error} onClose={() => setError(null)} />
       <Card className="overflow-hidden">
         {!rows ? <Spinner /> : (
           <table className="w-full text-sm">
             <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 text-xs uppercase">
-              <tr><th className="text-left px-4 py-3">No. GR</th><th className="text-left px-4 py-3">Supplier</th><th className="text-right px-4 py-3">Item / Unit</th><th className="text-left px-4 py-3">Dicatat</th></tr>
+              <tr><th className="text-left px-4 py-3">No. GR</th><th className="text-left px-4 py-3">Supplier</th><th className="text-right px-4 py-3">Item / Unit</th><th className="text-left px-4 py-3">Dicatat</th><th /></tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
               {rows.map((r) => (
@@ -33,9 +34,10 @@ export const ReceiptsPanel: React.FC<{ canCreate: boolean; onChanged?: () => voi
                   <td className="px-4 py-3 text-slate-800 dark:text-slate-200">{r.supplierName}{r.supplierRef && <span className="block text-xs text-slate-500">Ref: {r.supplierRef}</span>}</td>
                   <td className="px-4 py-3 text-right">{r.itemCount} / {r.units}</td>
                   <td className="px-4 py-3 text-xs text-slate-500">{r.createdByName}<span className="block">{formatDateTime(r.createdAt)}</span></td>
+                  <td className="px-4 py-3 text-right"><button className="text-masri-primary" title="Bukti Penerimaan Barang (cetak / PDF)" onClick={() => printDocument('grn', r.id)}><Printer className="w-4 h-4" /></button></td>
                 </tr>
               ))}
-              {rows.length === 0 && <tr><td colSpan={4} className="text-center py-10 text-slate-500">Belum ada penerimaan barang.</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={5} className="text-center py-10 text-slate-500">Belum ada penerimaan barang.</td></tr>}
             </tbody>
           </table>
         )}

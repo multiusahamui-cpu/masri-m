@@ -16,3 +16,11 @@ body {
 /* Scrollbar tersembunyi (chat) */
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Cetak laporan dari dashboard: hanya isi halaman, tanpa menu samping / header */
+@media print {
+  aside, header, nav, .print\:hidden { display: none !important; }
+  main, body, #root { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  .overflow-x-auto { overflow: visible !important; }
+  @page { margin: 12mm; }
+}

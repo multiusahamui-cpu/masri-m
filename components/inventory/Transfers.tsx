@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Plus, Truck, CheckCircle2, XCircle, PackageCheck, Ban, AlertTriangle } from 'lucide-react';
+import { Plus, Truck, CheckCircle2, XCircle, PackageCheck, Ban, AlertTriangle, Printer } from 'lucide-react';
+import { printDocument } from '../../lib/print';
 import { api, qs, ApiError } from '../../lib/api';
 import { AuthUser, BranchOption, TransferDetail, TransferRow } from '../../types';
 import { Card, ErrorBox, Spinner, Modal, formatDateTime, inputCls, labelCls, btnPrimary, btnSecondary } from '../superadmin/ui';
@@ -218,6 +219,7 @@ const TransferDetailModal: React.FC<{ id: string; currentUser: AuthUser; onClose
         )}
 
         <div className="flex flex-wrap justify-end gap-2">
+          <button className={btnSecondary} onClick={() => printDocument('transfer', t.id)} title="Surat Jalan (cetak / PDF)"><Printer className="w-4 h-4" /> Surat Jalan</button>
           {canCancel && !mode && <button className={btnSecondary} onClick={() => setMode('cancel')}><Ban className="w-4 h-4" /> Batalkan</button>}
           {mode === 'cancel' && <button className={btnSecondary} disabled={busy} onClick={() => run('cancel', { reason: text })}><Ban className="w-4 h-4" /> Konfirmasi Batal</button>}
           {canApprove && !mode && <button className={btnSecondary} onClick={() => setMode('reject')}><XCircle className="w-4 h-4" /> Tolak</button>}

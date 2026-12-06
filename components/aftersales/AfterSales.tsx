@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { CashierSpbSection } from '../procurement/Procurement';
 import { RotateCcw, Plus, Search, CheckCircle, XCircle, Banknote, Printer, PackageCheck, Undo2, Wrench } from 'lucide-react';
 import { api, ApiError, qs } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
@@ -339,9 +340,10 @@ export const PayoutsWorkspace: React.FC<{ currentUser: AuthUser; onGoShift?: () 
   const payExpense = async () => { setError(null); try { await api.post(`/expenses/${payE!.id}/pay`, { paidRef: ref || null }); setPayE(null); setRef(''); load(); } catch (e) { setError((e as ApiError).message); } };
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      <PageHeader icon={<Banknote className="w-6 h-6" />} title="Kas Keluar" subtitle={`Biaya operasional & refund yang sudah disetujui dan menunggu dibayarkan oleh kasir ${currentUser.branch?.name ?? ''}.`} />
+      <PageHeader icon={<Banknote className="w-6 h-6" />} title="Kas Keluar" subtitle={`Pembayaran pemasok (SPB tunai), biaya operasional & refund yang sudah disetujui dan menunggu dibayarkan oleh kasir ${currentUser.branch?.name ?? ''}.`} />
       <ShiftBanner onGo={onGoShift} />
       <ErrorBox message={error} onClose={() => setError(null)} />
+      <CashierSpbSection onError={setError} />
       <Card className="overflow-hidden">
         <p className="px-4 pt-4 text-xs font-bold uppercase text-slate-500">Biaya operasional disetujui</p>
         {!exp ? <Spinner /> : (

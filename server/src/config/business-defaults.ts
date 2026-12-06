@@ -4,7 +4,7 @@ export type ConfigValueType = 'number' | 'percent' | 'money' | 'boolean' | 'stri
 
 export interface ConfigDefinition {
   key: string;
-  category: 'credit' | 'tax' | 'shipping' | 'stock' | 'finance' | 'notify' | 'helpdesk' | 'assistant' | 'general';
+  category: 'credit' | 'tax' | 'shipping' | 'stock' | 'finance' | 'purchase' | 'notify' | 'helpdesk' | 'assistant' | 'general';
   label: string;
   description: string;
   valueType: ConfigValueType;
@@ -194,6 +194,32 @@ export const CONFIG_DEFINITIONS: ConfigDefinition[] = [
     description: 'Akuntansi: bila penerimaan barang tidak mencantumkan harga beli, nilai persediaan & HPP diperkirakan sebesar persentase ini dari harga tunai.',
     valueType: 'percent', defaultValue: 80, min: 1, max: 100, unit: '%',
   },
+  // ----- Pengadaan & hutang pemasok -----
+  {
+    key: 'purchase.approval_threshold', category: 'purchase', label: 'Batas Persetujuan Business Manager (PO & Pembayaran Pemasok)',
+    description: 'Purchase Order dan Surat Perintah Bayar di atas nilai ini wajib disetujui Business Manager (bukan pembuatnya). Sampai nilai ini disetujui otomatis oleh sistem, tetap tercatat lengkap.',
+    valueType: 'money', defaultValue: 5_000_000, min: 0,
+  },
+  {
+    key: 'purchase.dual_approval_threshold', category: 'purchase', label: 'Batas Dua Persetujuan Business Manager',
+    description: 'Di atas nilai ini PO / Surat Perintah Bayar perlu disetujui DUA Business Manager berbeda. Isi 0 untuk menonaktifkan.',
+    valueType: 'money', defaultValue: 100_000_000, min: 0,
+  },
+  {
+    key: 'purchase.require_po', category: 'purchase', label: 'Penerimaan Barang Wajib Berdasarkan PO',
+    description: 'Jika aktif, Gudang hanya bisa mencatat penerimaan barang dari pemasok yang merujuk Purchase Order yang sudah disetujui (barang titipan konsinyasi & saldo awal tidak terpengaruh).',
+    valueType: 'boolean', defaultValue: true,
+  },
+  {
+    key: 'purchase.require_payment_order', category: 'purchase', label: 'Pembayaran Pemasok Wajib Lewat Surat Perintah Bayar',
+    description: 'Jika aktif, faktur pemasok hanya bisa dibayar melalui Surat Perintah Bayar (SPB) — transfer oleh Bookkeeping, tunai oleh Kasir dari kas shift.',
+    valueType: 'boolean', defaultValue: true,
+  },
+  {
+    key: 'purchase.match_tolerance_pct', category: 'purchase', label: 'Toleransi Selisih Faktur terhadap PO',
+    description: 'Pencocokan 3 arah: nilai faktur dibandingkan (jumlah diterima × harga PO). Selisih di atas toleransi ditandai dan wajib diberi penjelasan; tampil saat persetujuan SPB.',
+    valueType: 'percent', defaultValue: 2, min: 0, max: 50, unit: '%',
+  },
   // ----- Notifikasi nasabah -----
   {
     key: 'finance.wallet_enabled', category: 'finance', label: 'Dompet Masri-M Aktif',
@@ -323,6 +349,7 @@ export const COUNTRY_DEFAULTS: Record<string, Record<string, unknown>> = {
     'shipping.internal_rate_per_km': 1.5, 'shipping.free_shipping_min_order': 1_500, 'shipping.internal_flat_fee': 25, 'shipping.installation_fee': 0,
     'shipping.partner_couriers': ['poslaju', 'jnt', 'citylink', 'ninjavan', 'dhl'],
     'finance.expense_mc_limit': 1_500, 'finance.expense_monthly_budget': 8_000, 'finance.cash_variance_tolerance': 5,
+    'purchase.approval_threshold': 1_500, 'purchase.dual_approval_threshold': 30_000,
     'general.support_whatsapp': '+60123000000', 'general.timezone': 'Asia/Kuala_Lumpur',
   },
   BN: {
@@ -331,6 +358,7 @@ export const COUNTRY_DEFAULTS: Record<string, Record<string, unknown>> = {
     'shipping.internal_rate_per_km': 0.5, 'shipping.free_shipping_min_order': 500, 'shipping.internal_flat_fee': 10, 'shipping.installation_fee': 0,
     'shipping.partner_couriers': [],
     'finance.expense_mc_limit': 500, 'finance.expense_monthly_budget': 3_000, 'finance.cash_variance_tolerance': 2,
+    'purchase.approval_threshold': 500, 'purchase.dual_approval_threshold': 10_000,
     'general.support_whatsapp': '+6737000000', 'general.timezone': 'Asia/Brunei',
   },
 };

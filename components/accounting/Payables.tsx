@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Truck, Plus, FileText, Banknote, Pencil, Ban, Clock } from 'lucide-react';
+import { Truck, Plus, FileText, Banknote, Pencil, Ban, Clock, Paperclip, Printer, Upload } from 'lucide-react';
+import { printDocument } from '../../lib/print';
+import { CreateSpbModal, PaymentOrdersPanel } from '../procurement/Procurement';
 import { api, qs } from '../../lib/api';
 import { Card, ErrorBox, Spinner, Modal, PageHeader, formatDateTime, inputCls, labelCls, btnPrimary, btnSecondary } from '../superadmin/ui';
 import { Chip, CountrySelect, Empty, Flash, Pill, Stat, Th, errMsg, money, tbody, thead, today, useLoad } from '../common/kit';
@@ -12,7 +14,9 @@ interface Invoice {
   id: string; invoiceNo: string; supplierId: string; supplier: string; supplierCode: string; supplierInvoiceNo: string; branchName: string; grNo: string | null;
   invoiceDate: string; dueDate: string; currency: string; receiptValue: number | null; subtotal: number; tax: number; total: number; paidAmount: number; remaining: number;
   status: string; note: string | null; bank: { bankName: string | null; accountNo: string | null; accountName: string | null };
+  matchStatus: string | null; matchNote: string | null; attachmentKey: string | null; attachmentName: string | null;
 }
+const MATCH: Record<string, [string, string]> = { matched: ['Cocok PO', 'green'], variance: ['Selisih PO', 'red'], no_po: ['Tanpa PO', 'slate'] };
 interface Uninvoiced { id: string; grNo: string; supplierId: string | null; supplierName: string | null; supplierRef: string | null; createdAt: string; branchName: string; value: number | null; missingCost: boolean }
 interface Aging {
   asOf: string; currency: string; total: Record<string, number>;
@@ -25,22 +29,24 @@ let apCountry = 'ID';
 
 /** Hutang Pemasok (Bookkeeping): faktur atas penerimaan barang, pembayaran, umur hutang, master pemasok. */
 export const PayablesModule: React.FC<{ readOnly?: boolean }> = ({ readOnly }) => {
-  const [tab, setTab] = useState<'invoices' | 'uninvoiced' | 'aging' | 'suppliers'>('invoices');
+  const [tab, setTab] = useState<'invoices' | 'spb' | 'uninvoiced' | 'aging' | 'suppliers'>('invoices');
   const [country, setCountry] = useState(apCountry);
   const [flash, setFlash] = useState<string | null>(null);
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <PageHeader icon={<Truck className="w-6 h-6" />} title="Hutang Pemasok"
-        subtitle="Penerimaan barang (GR) → faktur pemasok (dicocokkan dengan nilai GR) → pembayaran. Jurnal Persediaan/Hutang Dagang dibuat otomatis."
+        subtitle="PO → penerimaan barang → faktur (dicocokkan 3 arah dengan PO) → Surat Perintah Bayar (disetujui BM di atas batas) → transfer / kasir. Jurnal Persediaan/Hutang Dagang otomatis."
         actions={<CountrySelect value={country} onChange={(v) => { apCountry = v; setCountry(v); }} />} />
       <Flash msg={flash} onClose={() => setFlash(null)} />
       <Card className="p-4 flex flex-wrap gap-2">
         <Chip on={tab === 'invoices'} onClick={() => setTab('invoices')}>Faktur</Chip>
+        <Chip on={tab === 'spb'} onClick={() => setTab('spb')}>Surat Perintah Bayar</Chip>
         {!readOnly && <Chip on={tab === 'uninvoiced'} onClick={() => setTab('uninvoiced')}>GR belum difakturkan</Chip>}
         <Chip on={tab === 'aging'} onClick={() => setTab('aging')}>Umur hutang</Chip>
         <Chip on={tab === 'suppliers'} onClick={() => setTab('suppliers')}>Pemasok</Chip>
       </Card>
       {tab === 'invoices' && <Invoices country={country} readOnly={readOnly} onFlash={setFlash} />}
+      {tab === 'spb' && <PaymentOrdersPanel country={country} readOnly={readOnly} onFlash={setFlash} />}
       {tab === 'uninvoiced' && <UninvoicedList country={country} onFlash={(m) => { setFlash(m); setTab('invoices'); }} />}
       {tab === 'aging' && <AgingView country={country} />}
       {tab === 'suppliers' && <Suppliers country={country} readOnly={readOnly} />}
@@ -54,6 +60,15 @@ const Invoices: React.FC<{ country: string; readOnly?: boolean; onFlash: (m: str
   const { data, error, setError, reload } = useLoad<{ invoices: Invoice[] }>(`/payables/invoices${qs({ country, status, search: search.length >= 2 ? search : undefined })}`);
   const [paying, setPaying] = useState<Invoice | null>(null);
   const [detail, setDetail] = useState<Invoice | null>(null);
+  const upload = async (i: Invoice, f: File | undefined) => {
+    if (!f) return;
+    if (f.size > 8 * 1024 * 1024) { setError('File maksimal 8 MB'); return; }
+    try {
+      const r = await fetch(`/api/payables/invoices/${i.id}/attachment?filename=${encodeURIComponent(f.name)}`, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/octet-stream' }, body: f });
+      if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? `Gagal (${r.status})`);
+      onFlash(`Scan faktur ${i.invoiceNo} tersimpan.`); reload();
+    } catch (e) { setError(errMsg(e)); }
+  };
   const cancel = async (i: Invoice) => {
     const reason = window.prompt(`Alasan membatalkan ${i.invoiceNo}?`); if (!reason) return;
     try { await api.post(`/payables/invoices/${i.id}/cancel`, { reason }); onFlash(`${i.invoiceNo} dibatalkan.`); reload(); } catch (e) { setError(errMsg(e)); }
@@ -80,9 +95,11 @@ const Invoices: React.FC<{ country: string; readOnly?: boolean; onFlash: (m: str
                     <td className={`px-4 py-3 whitespace-nowrap ${overdue ? 'text-red-600 font-semibold' : ''}`}>{i.dueDate}{overdue && <span className="block text-xs">lewat jatuh tempo</span>}</td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">{money(i.total, country)}</td>
                     <td className="px-4 py-3 text-right whitespace-nowrap font-semibold">{money(i.remaining, country)}</td>
-                    <td className="px-4 py-3"><Pill map={INV_STATUS} s={i.status} /></td>
+                    <td className="px-4 py-3"><Pill map={INV_STATUS} s={i.status} />{i.matchStatus && <span className="block mt-1" title={i.matchNote ?? ''}><Pill map={MATCH} s={i.matchStatus} /></span>}</td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                      {!readOnly && ['open', 'partial'].includes(i.status) && <button className={`${btnPrimary} inline-flex`} onClick={() => setPaying(i)}><Banknote className="w-4 h-4" />Bayar</button>}
+                      {i.attachmentKey ? <a className="mr-2 text-xs text-masri-primary inline-flex items-center gap-1" href={`/api/payables/invoices/${i.id}/attachment`} target="_blank" rel="noreferrer"><Paperclip className="w-3 h-3" />scan</a>
+                        : !readOnly && <label className="mr-2 text-xs text-slate-500 hover:text-masri-primary cursor-pointer inline-flex items-center gap-1" title="Unggah scan / PDF faktur pemasok"><Upload className="w-3 h-3" />scan<input type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => upload(i, e.target.files?.[0])} /></label>}
+                      {!readOnly && ['open', 'partial'].includes(i.status) && <button className={`${btnPrimary} inline-flex`} onClick={() => setPaying(i)}><Banknote className="w-4 h-4" />Buat SPB</button>}
                       {!readOnly && i.status === 'open' && i.paidAmount === 0 && <button className="ml-2 text-xs text-red-600 hover:underline inline-flex items-center gap-1" onClick={() => cancel(i)}><Ban className="w-3 h-3" />Batal</button>}
                     </td>
                   </tr>
@@ -92,42 +109,9 @@ const Invoices: React.FC<{ country: string; readOnly?: boolean; onFlash: (m: str
           </table>
         )}
       </Card>
-      {paying && <PayModal inv={paying} country={country} onClose={() => setPaying(null)} onDone={(m) => { setPaying(null); onFlash(m); reload(); }} />}
+      {paying && data && <CreateSpbModal invoices={data.invoices} first={paying.id} country={country} onClose={() => setPaying(null)} onDone={(m) => { setPaying(null); onFlash(m); reload(); }} />}
       {detail && <InvoiceDetail inv={detail} country={country} onClose={() => setDetail(null)} />}
     </>
-  );
-};
-
-const PayModal: React.FC<{ inv: Invoice; country: string; onClose: () => void; onDone: (m: string) => void }> = ({ inv, country, onClose, onDone }) => {
-  const [f, setF] = useState({ amount: String(inv.remaining), method: 'transfer', bankRef: '', paidAt: today(), note: '' });
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const submit = async () => {
-    setBusy(true); setErr(null);
-    try {
-      const r = await api.post<{ payment: { paymentNo: string } }>(`/payables/invoices/${inv.id}/pay`, { amount: Number(f.amount), method: f.method, bankRef: f.bankRef || null, paidAt: f.paidAt, note: f.note || null });
-      onDone(`Pembayaran ${r.payment.paymentNo} untuk ${inv.invoiceNo} dicatat.`);
-    } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
-  };
-  return (
-    <Modal title={`Bayar ${inv.invoiceNo}`} onClose={onClose}>
-      <div className="space-y-3">
-        <div className="text-sm bg-slate-50 dark:bg-slate-900/40 rounded-lg p-3">
-          <p><b>{inv.supplier}</b> · faktur {inv.supplierInvoiceNo}</p>
-          <p className="text-slate-500">Sisa hutang {money(inv.remaining, country)}</p>
-          {inv.bank.accountNo ? <p className="text-slate-500">Rek. tujuan: {inv.bank.bankName} {inv.bank.accountNo} a.n. {inv.bank.accountName}</p> : <p className="text-amber-600">Rekening pemasok belum diisi di master pemasok.</p>}
-        </div>
-        <ErrorBox message={err} />
-        <div className="grid grid-cols-2 gap-3">
-          <div><label className={labelCls}>Nominal</label><input type="number" className={inputCls} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></div>
-          <div><label className={labelCls}>Metode</label><select className={inputCls} value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}><option value="transfer">Transfer bank</option><option value="cash">Tunai (kas Pusat)</option></select></div>
-          <div><label className={labelCls}>Tanggal bayar</label><input type="date" className={inputCls} value={f.paidAt} onChange={(e) => setF({ ...f, paidAt: e.target.value })} /></div>
-          <div><label className={labelCls}>No. referensi bank</label><input className={inputCls} value={f.bankRef} onChange={(e) => setF({ ...f, bankRef: e.target.value })} /></div>
-        </div>
-        <div><label className={labelCls}>Catatan</label><input className={inputCls} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></div>
-        <div className="flex justify-end gap-2"><button className={btnSecondary} onClick={onClose}>Batal</button><button className={btnPrimary} disabled={busy || !(Number(f.amount) > 0)} onClick={submit}>Simpan pembayaran</button></div>
-      </div>
-    </Modal>
   );
 };
 
@@ -143,10 +127,11 @@ const InvoiceDetail: React.FC<{ inv: Invoice; country: string; onClose: () => vo
         <Stat label="Total" value={money(inv.total, country)} hint={`Jatuh tempo ${inv.dueDate}`} />
       </div>
       {inv.note && <p className="text-sm text-slate-500 mb-3">{inv.note}</p>}
+      {inv.matchNote && <p className={`text-sm mb-3 ${inv.matchStatus === 'variance' ? 'text-red-700' : 'text-slate-500'}`}>Pencocokan 3 arah: {inv.matchNote}</p>}
       <h4 className="font-semibold text-sm mb-2">Riwayat pembayaran</h4>
       {!data ? <Spinner /> : data.payments.length === 0 ? <p className="text-sm text-slate-500">Belum ada pembayaran.</p> : (
         <table className="w-full text-sm"><thead className={thead}><tr><Th>No.</Th><Th>Tanggal</Th><Th>Metode</Th><Th right>Nominal</Th><Th>Oleh</Th></tr></thead>
-          <tbody className={tbody}>{data.payments.map((p) => <tr key={p.id}><td className="px-4 py-2 font-mono text-xs">{p.paymentNo}</td><td className="px-4 py-2">{String(p.paidAt).slice(0, 10)}</td><td className="px-4 py-2">{M[p.method] ?? p.method}{p.bankRef && <span className="block text-xs text-slate-500">{p.bankRef}</span>}</td><td className="px-4 py-2 text-right">{money(p.amount, country)}</td><td className="px-4 py-2">{p.paidByName}</td></tr>)}</tbody></table>
+          <tbody className={tbody}>{data.payments.map((p) => <tr key={p.id}><td className="px-4 py-2 font-mono text-xs">{p.paymentNo}</td><td className="px-4 py-2">{String(p.paidAt).slice(0, 10)}</td><td className="px-4 py-2">{M[p.method] ?? p.method}{p.bankRef && <span className="block text-xs text-slate-500">{p.bankRef}</span>}</td><td className="px-4 py-2 text-right">{money(p.amount, country)}</td><td className="px-4 py-2">{p.paidByName}<button className="ml-2 text-masri-primary" title="Cetak bukti bayar" onClick={() => printDocument('ap_payment', p.id)}><Printer className="w-4 h-4 inline" /></button></td></tr>)}</tbody></table>
       )}
     </Modal>
   );

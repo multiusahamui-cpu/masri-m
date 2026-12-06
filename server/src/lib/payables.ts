@@ -16,7 +16,7 @@ import type { Tx } from './stock.js';
 const r2 = (v: number) => Math.round(v * 100) / 100;
 export const AP_ROLES = ['finance'];
 
-async function apNo(tx: Tx | typeof db, prefix: 'AP' | 'SPY' | 'CLM') {
+async function apNo(tx: Tx | typeof db, prefix: 'AP' | 'SPY' | 'CLM' | 'SPB') {
   const { rows: [{ seq }] } = await tx.execute<{ seq: string }>(sql`select nextval('ap_doc_seq')::text as seq`);
   const d = wibDate();
   return `${prefix}-${d.slice(2, 4)}${d.slice(5, 7)}-${seq.padStart(5, '0')}`;
@@ -81,13 +81,17 @@ export async function createInvoice(actor: AuthUser, p: { supplierId: string; re
   if (Math.abs(subtotal - value) > value * 0.2 + 1) throw new HttpError(400, `Nilai faktur ${subtotal.toLocaleString('id-ID')} berbeda jauh (>20%) dari nilai penerimaan ${value.toLocaleString('id-ID')} — periksa harga beli di penerimaan barang`);
   const due = p.dueDate ?? new Date(Date.parse(p.invoiceDate) + sup.paymentTermsDays * 86400_000).toISOString().slice(0, 10);
   if (due < p.invoiceDate) throw new HttpError(400, 'Jatuh tempo sebelum tanggal faktur');
+  // Pencocokan 3 arah: PO ↔ penerimaan ↔ faktur
+  const { matchInvoice } = await import('./procurement.js');
+  const match = await matchInvoice(receipt.id, subtotal, value, country);
+  if (match.matchStatus === 'variance' && !p.note?.trim()) throw new HttpError(400, `${match.matchNote}. Isi keterangan penyebab selisih (mis. harga naik, potongan) sebelum faktur dicatat.`);
   return db.transaction(async (tx) => {
     const invoiceNo = await apNo(tx, 'AP');
     if (!receipt.supplierId) await tx.update(goodsReceipts).set({ supplierId: sup.id }).where(eq(goodsReceipts.id, receipt.id));
     const [inv] = await tx.insert(supplierInvoices).values({
       invoiceNo, supplierId: sup.id, supplierInvoiceNo: p.supplierInvoiceNo.trim(), branchId: receipt.branchId, receiptId: receipt.id,
       invoiceDate: p.invoiceDate, dueDate: due, currency: CURRENCY[country] ?? 'IDR', receiptValue: value, subtotal, tax: r2(p.tax), total: r2(subtotal + p.tax),
-      note: p.note ?? null, createdBy: actor.id,
+      note: p.note ?? null, createdBy: actor.id, matchStatus: match.matchStatus, matchNote: match.matchNote,
     }).returning().catch((e) => { if (String(e?.cause?.code ?? e?.code) === '23505') throw new HttpError(409, 'Nomor faktur pemasok ini sudah dicatat'); throw e; });
     return inv;
   });

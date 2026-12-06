@@ -282,6 +282,84 @@ accountingRouter.get('/accounting/balance-sheet', async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
+// Arus kas (metode langsung) & perubahan ekuitas
+// ---------------------------------------------------------------------------
+const CASH_ACCOUNTS = [ACC.CASH, ACC.BANK, ACC.GATEWAY];
+/** Uraian arus kas operasi menurut akun lawan (urutan = urutan tampil). */
+const CF_LABEL: [RegExp, string][] = [
+  [/^(1201|1202|4201)$/, 'Penerimaan angsuran Murabahah (pokok & margin)'],
+  [/^2201$/, 'Uang muka & ongkir akad Murabahah'],
+  [/^(2202|4101|4301)$/, 'Penerimaan penjualan tunai & ongkos kirim'],
+  [/^2204$/, 'Titipan dompet nasabah (top-up dikurangi pemakaian)'],
+  [/^2301$/, "Dana kebajikan (ta'zir masuk dikurangi penyaluran)"],
+  [/^(4102|2203)$/, 'Refund, retur & pengembalian dana iqalah'],
+  [/^(2101|2102|1301|1302|1303|1401)$/, 'Pembayaran kepada pemasok'],
+  [/^(1203|1209)$/, 'Piutang lain-lain & klaim pemasok'],
+  [/^2401$/, 'Pajak'],
+  [/^4/, 'Pendapatan lain-lain'],
+  [/^(5|6)/, 'Beban operasional, administrasi bank & selisih kas'],
+];
+const cfSection = (code: string, type: string) => (code === ACC.RAK ? 'interoffice' : type === 'equity' || /^2[5-9]/.test(code) ? 'financing' : type === 'asset' && code >= '1500' ? 'investing' : 'operating');
+
+async function cashBalance(cond: SQL) {
+  const { rows: [r] } = await db.execute<{ v: string | null }>(sql`select sum(l.debit - l.credit) v from journal_lines l join journal_entries e on e.id = l.entry_id
+    where l.account_code in (${sql.join(CASH_ACCOUNTS.map((c) => sql`${c}`), sql`, `)}) ${cond}`);
+  return r2(n(r?.v));
+}
+
+export async function cashFlow(b: Scope, from: string, to: string) {
+  const cashIn = sql.join(CASH_ACCOUNTS.map((c) => sql`${c}`), sql`, `);
+  const { rows } = await db.execute<{ code: string; name: string; type: string; v: string }>(sql`
+    with ce as (select distinct e.id from journal_entries e join journal_lines l on l.entry_id = e.id
+                where e.date between ${from} and ${to} and l.account_code in (${cashIn}) ${branchCond(b)})
+    select l.account_code code, a.name, a.type, sum(l.credit - l.debit)::text v
+    from journal_lines l join ce on ce.id = l.entry_id join coa_accounts a on a.code = l.account_code
+    where l.account_code not in (${cashIn}) ${branchCond(b)} group by 1, 2, 3 order by 1`);
+  const sections: Record<string, { label: string; amount: number; codes: string[] }[]> = { operating: [], investing: [], financing: [], interoffice: [] };
+  for (const r of rows) {
+    const v = r2(n(r.v));
+    if (Math.abs(v) < 0.005) continue;
+    const sec = cfSection(r.code, r.type);
+    const label = sec === 'operating' ? (CF_LABEL.find(([re]) => re.test(r.code))?.[1] ?? r.name) : sec === 'interoffice' ? 'Transfer kas dari / ke kantor lain' : r.name;
+    const list = sections[sec];
+    const hit = list.find((x) => x.label === label);
+    if (hit) { hit.amount = r2(hit.amount + v); hit.codes.push(r.code); } else list.push({ label, amount: v, codes: [r.code] });
+  }
+  const order = (l: string) => { const i = CF_LABEL.findIndex(([, x]) => x === l); return i < 0 ? 99 : i; };
+  sections.operating.sort((a, c) => order(a.label) - order(c.label));
+  const total = (k: string) => r2(sections[k].reduce((t, x) => t + x.amount, 0));
+  const opening = await cashBalance(sql`and e.date < ${from} ${branchCond(b)}`);
+  const closing = await cashBalance(sql`and e.date <= ${to} ${branchCond(b)}`);
+  const net = r2(total('operating') + total('investing') + total('financing') + total('interoffice'));
+  return { currency: await currencyOf(b.country), country: b.country, branchId: b.branchId, from, to, opening, closing, net,
+    operating: sections.operating, investing: sections.investing, financing: sections.financing, interoffice: sections.interoffice,
+    totals: { operating: total('operating'), investing: total('investing'), financing: total('financing'), interoffice: total('interoffice') },
+    balanced: Math.abs(opening + net - closing) < 0.01 };
+}
+
+accountingRouter.get('/accounting/cash-flow', async (req, res) => {
+  const { from, to } = range(req);
+  res.json(await cashFlow(scopeBranch(req), from, to));
+});
+
+/** Perubahan ekuitas: saldo awal, mutasi, laba periode, saldo akhir per komponen ekuitas. */
+accountingRouter.get('/accounting/equity-changes', async (req, res) => {
+  const b = scopeBranch(req);
+  const { from, to } = range(req);
+  const prevDay = (() => { const d = new Date(`${from}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); })();
+  const [open, mov, accs] = await Promise.all([sums(sql`and e.date < ${from} ${branchCond(b)}`), sums(sql`and e.date between ${from} and ${to} ${branchCond(b)}`), accounts()]);
+  const net = (rows: typeof open, code: string) => r2(rows.filter((r) => r.code === code).reduce((t, r) => t + r.cr - r.dr, 0));
+  const rows = accs.filter((a) => a.type === 'equity').map((a) => ({ code: a.code, name: a.name, opening: net(open, a.code), movement: net(mov, a.code), income: 0 }))
+    .filter((r) => r.opening || r.movement);
+  const priorIncome = (await incomeStatement(b, '1900-01-01', prevDay)).netIncome.total;
+  const periodIncome = (await incomeStatement(b, from, to)).netIncome.total;
+  rows.push({ code: '', name: 'Akumulasi laba (rugi) belum ditutup ke laba ditahan', opening: priorIncome, movement: 0, income: periodIncome });
+  const out = rows.map((r) => ({ ...r, closing: r2(r.opening + r.movement + r.income) }));
+  const sum = (k: 'opening' | 'movement' | 'income' | 'closing') => r2(out.reduce((t, r) => t + r[k], 0));
+  res.json({ currency: await currencyOf(b.country), country: b.country, from, to, rows: out, totals: { opening: sum('opening'), movement: sum('movement'), income: sum('income'), closing: sum('closing') } });
+});
+
+// ---------------------------------------------------------------------------
 // Dana kebajikan (ta'zir)
 // ---------------------------------------------------------------------------
 export const CHARITY_PURPOSES: Record<string, string> = {

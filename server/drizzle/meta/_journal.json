@@ -162,6 +162,13 @@
       "when": 1796529322613,
       "tag": "0022_consignment",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796534971111,
+      "tag": "0023_procurement",
+      "breakpoints": true
     }
   ]
 }

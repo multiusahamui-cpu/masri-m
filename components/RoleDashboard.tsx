@@ -25,6 +25,7 @@ import { WalletKycReview, WalletList } from './finance/WalletAdmin';
 import { SiteContentEditor } from './marketing/SiteContentEditor';
 import { PreorderQueue } from './preorder/PreorderQueue';
 import { ConsignmentModule } from './consignment/Consignment';
+import { ProcurementApprovals, PurchaseOrdersPage } from './procurement/Procurement';
 import { PartnerDirectory } from './b2b/PartnerDirectory';
 import { QuarantineWorkspace, IqalahWorkspace } from './operations/Operations';
 import { MarketingModule } from './marketing/Marketing';
@@ -121,6 +122,8 @@ export const RoleDashboard: React.FC<RoleDashboardProps> = ({ role, authUser, on
         if (role === 'biz-mgr' && activeMenu === 'payables') return <PayablesModule readOnly />;
         if (role === 'finance' && activeMenu === 'bankrec') return <BankRecModule />;
         if (activeMenu === 'partners' && ['biz-mgr', 'finance', 'admin'].includes(role)) return <PartnerDirectory canEdit />;
+        if (activeMenu === 'purchase-orders' && ['warehouse', 'admin', 'biz-mgr', 'finance'].includes(role)) return <PurchaseOrdersPage canCreate={['warehouse', 'admin', 'biz-mgr'].includes(role)} canReceive={role === 'warehouse'} canDecide={role === 'biz-mgr'} />;
+        if (activeMenu === 'proc-approvals' && role === 'biz-mgr') return <ProcurementApprovals />;
         if (activeMenu === 'consignment' && ['warehouse', 'admin', 'biz-mgr', 'finance', 'branch-manager', 'branch-admin'].includes(role)) return <ConsignmentModule canOperate={['warehouse', 'branch-admin'].includes(role)} canBill={role === 'finance'} />;
         if (activeMenu === 'preorders' && ['warehouse', 'admin', 'biz-mgr', 'branch-manager', 'branch-admin', 'support'].includes(role)) return <PreorderQueue canRun={['warehouse', 'admin', 'biz-mgr'].includes(role)} />;
         if (role === 'biz-mgr' && activeMenu === 'wallet-kyc') return <WalletKycReview />;

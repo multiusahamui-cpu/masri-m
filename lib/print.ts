@@ -2,7 +2,7 @@
 import { api, ApiError } from './api';
 
 export interface PrintDoc {
-  kind: 'receipt' | 'expense' | 'refund';
+  kind: 'receipt' | 'expense' | 'refund' | 'po' | 'grn' | 'transfer' | 'spb' | 'ap_payment';
   title: string; number: string; date: string | null; currency: string; status: string;
   company: string; branch: { name: string; address: string | null; phone: string | null };
   party: { label: string; name: string; phone?: string | null };
@@ -10,6 +10,13 @@ export interface PrintDoc {
   total: number; totalLabel: string;
   extras: { label: string; value: string }[];
   officer: string | null; notes: string[];
+  /** Tabel barang (PO, BPB, surat jalan) — menggantikan baris uraian/jumlah. */
+  table?: { head: string[]; rows: string[][]; align?: ('l' | 'r')[] };
+  /** Jejak persetujuan (dibuat, disetujui, dibayar). */
+  approvals?: { label: string; name: string; at: string | null; note?: string | null }[];
+  /** Kolom tanda tangan [jabatan, nama]; default: penyetor/penerima & petugas. */
+  signs?: [string, string][];
+  hideTotal?: boolean;
 }
 
 const SATUAN = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
@@ -56,6 +63,7 @@ export function renderDoc(d: PrintDoc) {
   .notes{color:#475569;font-size:11px;margin:4px 0}.sign{display:flex;justify-content:space-between;margin-top:36px;text-align:center}
   .sign>div{width:40%}.line{margin-top:56px;border-top:1px solid #0f172a;padding-top:4px}
   .foot{margin-top:18px;color:#94a3b8;font-size:10px;text-align:center}
+  .trail{margin-top:14px;font-size:11px}.trail th{font-size:10px}
   @media print{body{padding:0}.doc{border:none}.noprint{display:none}}
 </style></head><body>
 <div class="doc">
@@ -68,15 +76,20 @@ export function renderDoc(d: PrintDoc) {
     <div><div class="k">Tanggal</div><div class="v">${esc(date)}</div></div>
     ${d.extras.map((x) => `<div><div class="k">${esc(x.label)}</div><div class="v">${esc(x.value)}</div></div>`).join('')}
   </div>
-  <table><thead><tr><th>Uraian</th><th class="r">Jumlah</th></tr></thead><tbody>
+  ${d.table ? `<table><thead><tr>${d.table.head.map((h, i) => `<th class="${d.table!.align?.[i] === 'r' ? 'r' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>
+    ${d.table.rows.map((r) => `<tr>${r.map((c, i) => `<td class="${d.table!.align?.[i] === 'r' ? 'r' : ''}">${esc(c)}</td>`).join('')}</tr>`).join('')}
+    ${d.hideTotal ? '' : `<tr class="total"><td colspan="${d.table.head.length - 1}">${esc(d.totalLabel)}</td><td class="r">${money(d.total)}</td></tr>`}
+  </tbody></table>` : `<table><thead><tr><th>Uraian</th><th class="r">Jumlah</th></tr></thead><tbody>
     ${d.lines.map((l) => `<tr><td>${esc(l.label)}${l.note ? `<div class="notes">${esc(l.note)}</div>` : ''}</td><td class="r ${l.amount < 0 ? 'neg' : ''}">${money(l.amount)}</td></tr>`).join('')}
     <tr class="total"><td>${esc(d.totalLabel)}</td><td class="r">${money(d.total)}</td></tr>
-  </tbody></table>
-  <div class="terbilang">Terbilang: ${esc(terbilang(d.total, d.currency))}</div>
+  </tbody></table>`}
+  ${d.hideTotal ? '' : `<div class="terbilang">Terbilang: ${esc(terbilang(d.total, d.currency))}</div>`}
   ${d.notes.map((n) => `<p class="notes">• ${esc(n)}</p>`).join('')}
-  <div class="sign"><div><div>${signLeft}</div><div class="line">${d.kind === 'receipt' ? esc(d.party.name) : esc(d.party.name)}</div></div>
-    <div><div>${signRight}</div><div class="line">${esc(d.officer ?? '')}</div></div></div>
-  <div class="foot">Dicetak dari sistem Masri-M. Pembayaran elektronik (VA/QRIS) sah tanpa tanda tangan; transaksi di kasir sah setelah ditandatangani petugas. Simpan sebagai bukti transaksi.</div>
+  ${d.approvals?.length ? `<table class="trail"><thead><tr><th>Jejak dokumen</th><th>Oleh</th><th>Waktu</th></tr></thead><tbody>${d.approvals.map((a) => `<tr><td>${esc(a.label)}${a.note ? `<div class="notes">${esc(a.note)}</div>` : ''}</td><td>${esc(a.name)}</td><td>${a.at ? esc(new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(a.at))) : '-'}</td></tr>`).join('')}</tbody></table>` : ''}
+  ${d.signs ? `<div class="sign">${d.signs.map(([role, name]) => `<div style="width:${Math.floor(90 / d.signs!.length)}%"><div>${esc(role)}</div><div class="line">${esc(name)}</div></div>`).join('')}</div>`
+    : `<div class="sign"><div><div>${signLeft}</div><div class="line">${d.kind === 'receipt' ? esc(d.party.name) : esc(d.party.name)}</div></div>
+    <div><div>${signRight}</div><div class="line">${esc(d.officer ?? '')}</div></div></div>`}
+  <div class="foot">${['receipt', 'expense', 'refund'].includes(d.kind) ? 'Dicetak dari sistem Masri-M. Pembayaran elektronik (VA/QRIS) sah tanpa tanda tangan; transaksi di kasir sah setelah ditandatangani petugas. Simpan sebagai bukti transaksi.' : 'Dokumen elektronik sistem Masri-M — persetujuan tercatat di jejak dokumen & audit log; keaslian dapat diperiksa dengan nomor dokumen di sistem.'}</div>
 </div>
 <p class="noprint" style="text-align:center;margin-top:16px"><button id="masri-print" style="padding:8px 18px;background:#047857;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer">Cetak / Simpan PDF</button></p>
 
@@ -107,6 +120,8 @@ export async function printFrom(path: string) {
 }
 export const printReceipt = (paymentNo: string, phone?: string) => printFrom(phone ? `/public/receipts/${paymentNo}?phone=${encodeURIComponent(phone)}` : `/receipts/${paymentNo}`);
 export const printVoucher = (type: 'expense' | 'refund', id: string) => printFrom(`/vouchers/${type}/${id}`);
+/** Dokumen pengadaan & distribusi: PO, Bukti Penerimaan Barang, Surat Jalan, Surat Perintah Bayar, Bukti Bayar Pemasok. */
+export const printDocument = (type: 'po' | 'grn' | 'transfer' | 'spb' | 'ap_payment', id: string) => printFrom(`/documents/${type}/${id}`);
 
 // ---------------------------------------------------------------------------
 // Akad Murabahah

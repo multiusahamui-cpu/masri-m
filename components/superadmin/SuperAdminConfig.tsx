@@ -10,12 +10,13 @@ const CATEGORY_LABEL: Record<BusinessConfig['category'], string> = {
   shipping: 'Pengiriman (Internal, Kurir Mitra, Ambil Sendiri)',
   stock: 'Stok & Distribusi Cabang',
   finance: 'Keuangan Cabang & Kasir',
+  purchase: 'Pengadaan & Hutang Pemasok',
   notify: 'Notifikasi Nasabah (WhatsApp & Email)',
   helpdesk: 'Helpdesk & Eskalasi',
   assistant: 'Asisten Virtual (Claude)',
   general: 'Umum',
 };
-const CATEGORY_ORDER: BusinessConfig['category'][] = ['credit', 'tax', 'shipping', 'stock', 'finance', 'notify', 'helpdesk', 'assistant', 'general'];
+const CATEGORY_ORDER: BusinessConfig['category'][] = ['credit', 'tax', 'shipping', 'stock', 'finance', 'purchase', 'notify', 'helpdesk', 'assistant', 'general'];
 
 export const SuperAdminConfig: React.FC = () => {
   const [countries, setCountries] = useState<Country[]>([]);
