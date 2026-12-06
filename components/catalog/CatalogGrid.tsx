@@ -15,18 +15,22 @@ export const CatalogGrid: React.FC<{ onOpen: (id: string) => void; limit?: numbe
   const [group, setGroup] = useState<'' | 'electronics' | 'furniture'>('');
   const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
+  // "Tampilkan lebih banyak": jumlah yang dimuat bertambah per kelipatan limit (maks. 60 per permintaan API)
+  const [shown, setShown] = useState(limit);
+  const [total, setTotal] = useState(0);
   const { t, country, money: fmtMoney } = useLocale();
+  useEffect(() => { setShown(limit); }, [group, category, search, limit, country, featuredOnly]);
 
   useEffect(() => { if (withFilters) api.get<{ categories: Cat[] }>('/catalog/categories').then((r) => setCats(r.categories)).catch(() => undefined); }, [withFilters]);
   useEffect(() => {
     const t = setTimeout(() => {
-      api.get<{ products: CatalogProduct[]; country: { currency: string; locale: string } }>(`/catalog/products${qs({ country, group, category, search, pageSize: limit, featured: featuredOnly ? '1' : undefined })}`)
-        .then((r) => { setItems(r.products); setCurrency(r.country); onLoaded?.(true); })
+      api.get<{ products: CatalogProduct[]; total: number; country: { currency: string; locale: string } }>(`/catalog/products${qs({ country, group, category, search, pageSize: shown, featured: featuredOnly ? '1' : undefined })}`)
+        .then((r) => { setItems(r.products); setTotal(r.total); setCurrency(r.country); onLoaded?.(true); })
         .catch(() => { setItems([]); onLoaded?.(false); });
     }, 200);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [group, category, search, limit, country, featuredOnly]);
+  }, [group, category, search, shown, country, featuredOnly]);
 
   const money = (v: number) => fmtMoney(v, currency.currency);
   const chip = (active: boolean) => `px-3 py-1.5 rounded-full text-sm whitespace-nowrap border transition-colors ${active ? 'bg-masri-primary text-white border-masri-primary font-semibold' : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-masri-primary'}`;
@@ -77,6 +81,13 @@ export const CatalogGrid: React.FC<{ onOpen: (id: string) => void; limit?: numbe
         ))}
         {items && items.length === 0 && <p className="col-span-full text-center text-slate-500 py-10">{t('catalog.empty')}</p>}
       </div>
+      {!featuredOnly && items && total > items.length && shown < 60 && (
+        <div className="text-center">
+          <button className="px-5 py-2.5 rounded-full border border-masri-primary text-masri-primary font-semibold hover:bg-masri-light/60 dark:hover:bg-emerald-900/20" onClick={() => setShown(Math.min(60, shown + limit))}>
+            {t('catalog.more', { n: String(total - items.length) })}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

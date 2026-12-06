@@ -24,7 +24,7 @@ export const ProductShowcase: React.FC<{ onApply?: (p: ApplyPrefill) => void; on
           <h2 className="text-3xl md:text-4xl font-bold text-masri-dark dark:text-white mb-2">{title ?? t('catalog.title')}</h2>
           <p className="text-slate-600 dark:text-slate-400">{lead ?? t('catalog.lead')}</p>
         </div>
-        <CatalogGrid limit={featuredOnly ? 24 : 12} featuredOnly={featuredOnly} onOpen={setOpenId} onLoaded={setOk} />
+        <CatalogGrid limit={featuredOnly ? 24 : 12} withFilters={!featuredOnly} featuredOnly={featuredOnly} onOpen={setOpenId} onLoaded={setOk} />
         {!ok && <p className="text-center text-sm text-slate-500 mt-4">{t('catalog.error')}</p>}
       </div>
       {openId && <ProductDetailModal productId={openId} onClose={() => setOpenId(null)} action={onApply ? (p, o) => (
