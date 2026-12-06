@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan Umum Masri-M</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  dokumen kerja untuk pemilik & pimpinan Masri-M: tenang, lengkap, mudah dipindai
+   IDEA   buku pedoman operasional perusahaan: bab berjudul kesimpulan, tabel rapi, peta sistem di halaman depan
+   PICTURE peta arsitektur: pengguna → server → penyimpanan & penyedia, dengan panah berlabel
+   COLOUR hijau Masri-M #047857 dominan, hijau tua #064e3b, emas #d97706 untuk peringatan; putih / malam hijau gelap
+   TYPE   Plus Jakarta Sans untuk judul, Inter untuk teks
+   LAYOUT pita judul hijau penuh; ringkasan + peta di layar pertama; bab satu kolom 1100px, tabel penuh lebar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1a15);--ink:light-dark(#10201b,#e4efe9);--mut:light-dark(#4a5d56,#9fb5ac);--line:light-dark(#d7e3dd,#22392f);--soft:light-dark(#ecfdf5,#11261e);--pri:light-dark(#047857,#34d399);--deep:#064e3b;--gold:light-dark(#b45309,#f59e0b);--goldsoft:light-dark(#fff7e6,#2a2010)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,sans-serif;line-height:1.1;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800;margin-bottom:14px}
+h3{font-size:19px;font-weight:700;margin:26px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--pri)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1140px;margin:0 auto}
+.top{background:var(--deep);color:#ecfdf5}
+.top p{color:#c7eadb;font-size:18px}
+.top .meta{font-size:14px;color:#9fd8c0;margin-top:14px}
+.lead{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:22px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin-top:18px}
+.kpi{background:#0a5c46;border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font:800 26px/1.1 "Plus Jakarta Sans",sans-serif;color:#fff}
+.kpi span{font-size:13.5px;color:#c7eadb}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--pri);color:var(--pri);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+figure{margin:22px 0 0}
+figcaption{font-size:14px;color:var(--mut);margin-top:8px;max-width:80ch}
+.scroll{overflow-x:auto}
+.map{min-width:760px;width:100%;height:auto;display:block;color:var(--ink)}
+.map text{font:13px Inter,sans-serif;fill:currentColor}
+.map .t{font-weight:700;font-size:14px}
+.map .s{font-size:11.5px;fill:var(--mut)}
+.map .zone{fill:var(--soft);stroke:var(--pri);stroke-width:1.2}
+.map .box{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+.map .key{fill:var(--bg);stroke:var(--pri);stroke-width:2}
+.map .ln{stroke:currentColor;stroke-width:1.3;fill:none;opacity:.7}
+.map .lb{font-size:11.5px;fill:var(--pri);font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+section{border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0 6px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13.5px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink)}
+td b{font-weight:600}
+.tag{display:inline-block;font-size:12.5px;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--pri);white-space:nowrap;font-weight:600}
+.warn{background:var(--goldsoft);border-left:4px solid var(--gold);padding:12px 16px;border-radius:6px;margin:14px 0;max-width:none}
+.warn b{color:var(--gold)}
+.note{background:var(--soft);border-left:4px solid var(--pri);padding:12px 16px;border-radius:6px;margin:14px 0}
+.route{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:10px;counter-reset:st}
+.route li{position:relative;border:1px solid var(--line);border-top:4px solid var(--pri);border-radius:8px;padding:12px 14px 12px;counter-increment:st;background:var(--bg)}
+.route li::before{content:counter(st);position:absolute;top:10px;right:12px;font:800 18px "Plus Jakarta Sans",sans-serif;color:var(--line)}
+.route b{display:block;font-family:"Plus Jakarta Sans",sans-serif;font-size:16px;margin-bottom:2px}
+.route span{font-size:14px;color:var(--mut)}
+.route .who{display:inline-block;margin-top:6px;font-size:12.5px;color:var(--pri);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:18px 28px}
+ul.chk{list-style:none;padding:0;margin:6px 0}
+ul.chk li{padding:5px 0 5px 28px;position:relative;border-bottom:1px dashed var(--line);font-size:15px}
+ul.chk li::before{content:"";position:absolute;left:2px;top:9px;width:15px;height:15px;border:2px solid var(--pri);border-radius:4px}
+.time{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 18px;margin-top:12px}
+.time dt{font:700 15px "Plus Jakarta Sans",sans-serif;color:var(--pri);padding:12px 0;border-top:1px solid var(--line);white-space:nowrap}
+.time dd{margin:0;padding:12px 0;border-top:1px solid var(--line);font-size:15px}
+.time dd b{display:block}
+dl.gl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;font-size:15px}
+dl.gl dt{font-weight:600}dl.gl dd{margin:0;color:var(--mut)}
+footer{background:var(--deep);color:#c7eadb;font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12.5px}.stack td:empty{display:none}.time,dl.gl{grid-template-columns:minmax(0,1fr)}.time dd{border-top:0;padding-top:0}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top">
+ <div class="wrap">
+  <h1>Panduan Umum Masri-M</h1>
+  <div class="lead">
+   <p>Masri-M adalah satu sistem untuk seluruh usaha: toko online nasabah, pembiayaan Murabahah, gudang dan stok cabang, kasir, pengiriman, helpdesk, hingga pembukuan syariah yang terisi otomatis. Sistemnya sudah lengkap dan berjalan di server uji (staging). Sebelum dipakai sungguhan, masih ada <b>tiga pekerjaan utama</b>: menyiapkan orang untuk 12 peran, menyelesaikan izin dan tinjauan syariah, dan memindahkan data dari pencatatan manual. Dokumen ini memandu ketiganya.</p>
+  </div>
+  <div class="kpis">
+   <div class="kpi"><b>12</b><span>peran staf, tiap orang satu akun</span></div>
+   <div class="kpi"><b>1 + n</b><span>Kantor Pusat dan cabang</span></div>
+   <div class="kpi"><b>Otomatis</b><span>jurnal dari setiap transaksi</span></div>
+   <div class="kpi"><b>3 negara</b><span>Indonesia, Malaysia, Brunei</span></div>
+  </div>
+  <p class="meta">Versi 6 Desember 2026 · untuk pemilik, pimpinan, dan calon pengelola sistem Masri-M · server uji: masrim.digitalcoop.id</p>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Daftar isi">
+ <a href="#arsitektur">Arsitektur</a><a href="#cara-kerja">Cara kerja</a><a href="#peran">Peran</a><a href="#persiapan">Sebelum mulai</a><a href="#migrasi">Migrasi dari manual</a><a href="#harian">Kerja harian</a><a href="#keamanan">Keamanan & data</a><a href="#status">Status & celah</a><a href="#istilah">Istilah</a>
+</nav>
+
+<section class="band" id="arsitektur"><div class="wrap">
+ <h2>Arsitektur: satu server, dua pintu masuk, semua data di satu basis data</h2>
+ <p>Nasabah dan staf membuka alamat web yang sama. Nasabah melihat toko dan Akun Saya; staf masuk lewat Login Staf dan melihat dasbor sesuai perannya. Semua permintaan masuk lewat HTTPS ke satu server, diproses oleh API, lalu disimpan di satu basis data PostgreSQL. Foto KTP dan selfie nasabah disimpan terpisah di penyimpanan privat; foto produk di CDN publik.</p>
+ <figure>
+  <div class="scroll">
+  <svg class="map" viewBox="0 0 1000 540" role="img" aria-label="Peta arsitektur Masri-M: nasabah dan staf mengakses lewat HTTPS ke server Docker berisi web, API, PostgreSQL, Redis dan cadangan; API menyimpan file di Cloudflare R2 dan terhubung ke penyedia pembayaran, kurir, WhatsApp, email dan asisten AI.">
+   <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" opacity=".7"/></marker></defs>
+   <!-- pengguna -->
+   <rect class="box" x="16" y="96" width="176" height="74" rx="10"/><text class="t" x="32" y="124">Nasabah</text><text class="s" x="32" y="144">web & HP · toko, Akun Saya</text><text class="s" x="32" y="160">kode via WhatsApp/email</text>
+   <rect class="box" x="16" y="288" width="176" height="74" rx="10"/><text class="t" x="32" y="316">Staf (12 peran)</text><text class="s" x="32" y="336">dasbor per peran</text><text class="s" x="32" y="352">Google Authenticator</text>
+   <!-- server -->
+   <rect class="zone" x="238" y="24" width="410" height="500" rx="14"/><text class="t" x="256" y="50">Server VPS · Docker Compose</text>
+   <rect class="key" x="258" y="66" width="370" height="52" rx="9"/><text class="t" x="274" y="90">Nginx (HTTPS) → Caddy</text><text class="s" x="274" y="108">sertifikat, header keamanan, pembatas laju</text>
+   <rect class="box" x="258" y="160" width="170" height="64" rx="9"/><text class="t" x="274" y="186">Web</text><text class="s" x="274" y="206">React: toko & dasbor</text>
+   <rect class="key" x="458" y="160" width="170" height="64" rx="9"/><text class="t" x="474" y="186">API</text><text class="s" x="474" y="206">aturan bisnis + tugas berkala</text>
+   <rect class="box" x="258" y="276" width="170" height="64" rx="9"/><text class="t" x="274" y="302">PostgreSQL</text><text class="s" x="274" y="322">semua data & jurnal</text>
+   <rect class="box" x="458" y="276" width="170" height="64" rx="9"/><text class="t" x="474" y="302">Redis</text><text class="s" x="474" y="322">batas percobaan & laju</text>
+   <rect class="box" x="258" y="392" width="370" height="58" rx="9"/><text class="t" x="274" y="416">Cadangan harian 02.00 WIB</text><text class="s" x="274" y="436">14 hari + 12 bulanan · uji pulih tiap Minggu</text>
+   <rect class="box" x="258" y="462" width="370" height="46" rx="9"/><text class="t" x="274" y="490">Pemantau & alert</text><text class="s" x="420" y="490">ke WhatsApp/email pengelola</text>
+   <!-- penyimpanan & penyedia -->
+   <rect class="box" x="694" y="56" width="290" height="58" rx="10"/><text class="t" x="710" y="80">Cloudflare R2 · privat</text><text class="s" x="710" y="100">KTP, selfie, berkas nasabah</text>
+   <rect class="box" x="694" y="130" width="290" height="58" rx="10"/><text class="t" x="710" y="154">Cloudflare R2 · CDN publik</text><text class="s" x="710" y="174">foto produk</text>
+   <rect class="box" x="694" y="214" width="290" height="190" rx="10"/><text class="t" x="710" y="238">Penyedia luar</text>
+   <text x="710" y="264">Midtrans</text><text class="s" x="800" y="264">VA & QRIS</text>
+   <text x="710" y="292">Biteship</text><text class="s" x="800" y="292">kurir JNE, J&amp;T, …</text>
+   <text x="710" y="320">Fonnte</text><text class="s" x="800" y="320">WhatsApp</text>
+   <text x="710" y="348">SMTP</text><text class="s" x="800" y="348">email</text>
+   <text x="710" y="376">Anthropic</text><text class="s" x="800" y="376">asisten virtual</text>
+   <rect class="box" x="694" y="430" width="290" height="58" rx="10"/><text class="t" x="710" y="454">R2 off-site</text><text class="s" x="710" y="474">salinan cadangan terenkripsi</text>
+   <!-- panah -->
+   <path class="ln" d="M192 128 H225 V92 H256" marker-end="url(#ar)"/><text class="lb" x="200" y="84">HTTPS</text>
+   <path class="ln" d="M192 320 H225 V100 H256" marker-end="url(#ar)"/>
+   <path class="ln" d="M343 118 V158" marker-end="url(#ar)"/><text class="lb" x="350" y="144">halaman</text>
+   <path class="ln" d="M543 118 V158" marker-end="url(#ar)"/><text class="lb" x="550" y="144">/api</text>
+   <path class="ln" d="M500 224 L410 274" marker-end="url(#ar)"/><text class="lb" x="408" y="252">baca/tulis</text>
+   <path class="ln" d="M543 224 V274" marker-end="url(#ar)"/>
+   <path class="ln" d="M628 176 C660 176,660 85,692 85" marker-end="url(#ar)"/><text class="lb" x="640" y="132">berkas</text>
+   <path class="ln" d="M628 196 C668 196,668 160,692 160" marker-end="url(#ar)"/>
+   <path class="ln" d="M628 212 C668 212,668 300,692 300" marker-end="url(#ar)" marker-start="url(#ar)"/><text class="lb" x="556" y="248">bayar · kirim · pesan</text>
+   <path class="ln" d="M343 340 V390" marker-end="url(#ar)"/><text class="lb" x="350" y="372">dump</text>
+   <path class="ln" d="M628 420 C664 420,664 458,692 458" marker-end="url(#ar)"/><text class="lb" x="632" y="446">terenkripsi</text>
+  </svg>
+  </div>
+  <figcaption>Gambar 1. Semua aturan bisnis ada di API, jadi nasabah dan staf selalu melihat data yang sama. Penyedia luar mengabari hasil pembayaran dan status kurir lewat webhook (panah dua arah). Di layar sempit, geser gambar ke samping.</figcaption>
+ </figure>
+
+ <h3>Komponen dan fungsinya</h3>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Komponen</th><th>Fungsi</th><th>Catatan pengelolaan</th></tr></thead>
+  <tbody>
+   <tr><td><b>Web</b> (React)</td><td>Toko, Akun Saya nasabah, dan dasbor staf dalam tiga bahasa (Indonesia, Melayu, Inggris)</td><td>Tidak menyimpan data; berganti versi saat deploy</td></tr>
+   <tr><td><b>API</b> (Node.js/Express)</td><td>Semua aturan: stok, pembiayaan, kasir, jurnal, izin per peran. Tugas berkala: kedaluwarsa order tiap 5 menit, posting jurnal tiap menit, status kurir tiap 30 menit</td><td>Menolak berjalan bila setelan produksi berbahaya</td></tr>
+   <tr><td><b>PostgreSQL</b></td><td>Satu basis data untuk nasabah, transaksi, stok, dan buku besar</td><td>Dicadangkan setiap hari, salinan terenkripsi di luar server</td></tr>
+   <tr><td><b>Redis</b></td><td>Menghitung percobaan login & permintaan kode (anti tebak)</td><td>Boleh hilang, tidak menyimpan data usaha</td></tr>
+   <tr><td><b>Cloudflare R2</b></td><td>Privat: KTP, selfie, bukti. Publik: foto produk lewat CDN</td><td>Bucket privat tidak boleh dibuat publik</td></tr>
+   <tr><td><b>Penyedia luar</b></td><td>Midtrans, Biteship, Fonnte, SMTP, Anthropic; Malaysia: Billplz & EasyParcel</td><td>Kunci disimpan di berkas <code>.env</code> server, bukan di layar admin</td></tr>
+  </tbody>
+ </table></div>
+ <p><b>Cara memperbarui aplikasi:</b> tim IT mengirim kode ke GitHub (cabang <code>main</code>). Di server, <code>git pull</code> lewat deploy key baca-saja, lalu <code>./deploy/deploy.sh</code>. Skrip ini otomatis mencadangkan data, membangun versi baru, mengecek kesehatan, dan <b>kembali ke versi lama</b> bila versi baru gagal.</p>
+</div></section>
+
+<section class="band" id="cara-kerja"><div class="wrap">
+ <h2>Cara kerja: tiga alur utama, uang dan barang selalu tercatat dua kali</h2>
+ <p>Setiap gerakan barang tercatat di <b>kartu stok</b>, dan setiap gerakan uang tercatat di <b>buku besar</b>. Keduanya dibuat sistem dari transaksi yang sama, sehingga tidak ada input ganda dan tidak ada selisih antara gudang dan pembukuan.</p>
+
+ <h3>Alur 1 · Pembiayaan Murabahah (cicilan syariah)</h3>
+ <ol class="route">
+  <li><b>Pengajuan</b><span>Nasabah online (wajib masuk + MFA) atau dibantu AO di cabang</span><span class="who">Nasabah / AO</span></li>
+  <li><b>Penugasan</b><span>Pengajuan diberikan ke Account Officer</span><span class="who">Manager Cabang</span></li>
+  <li><b>KYC & survei</b><span>KTP, selfie, KK, bukti penghasilan; kunjungan rumah, skor karakter</span><span class="who">AO</span></li>
+  <li><b>Rekomendasi</b><span>Layak atau tidak, tenor & uang muka; batas rasio angsuran dicek</span><span class="who">AO → Manager Cabang</span></li>
+  <li><b>Penetapan</b><span>Disetujui atau ditolak; di atas batas nilai wajib 2 suara BM</span><span class="who">Business Manager</span></li>
+  <li><b>Akad & uang muka</b><span>Barang sudah milik Masri-M; uang muka di kasir atau online</span><span class="who">AO + Kasir</span></li>
+  <li><b>Serah terima</b><span>Diantar driver atau diambil dengan kode 6 digit + KTP</span><span class="who">Admin Cabang / Driver</span></li>
+  <li><b>Angsuran</b><span>Jadwal tetap; bayar di kasir, VA/QRIS, atau dompet; ta'zir masuk dana kebajikan</span><span class="who">Kasir / Nasabah</span></li>
+ </ol>
+ <p class="note">Prinsip syariah dijaga oleh sistem: akad hanya bisa ditandatangani bila barangnya ada (stok dimiliki atau dipesan Masri-M), harga cicilan dihitung dari margin per tenor yang ditetapkan di awal dan tidak berubah, keterlambatan tidak menambah keuntungan (ta'zir dicatat sebagai dana kebajikan), dan pelunasan dipercepat mendapat potongan margin (ibra').</p>
+
+ <h3>Alur 2 · Pembelian tunai</h3>
+ <p>Nasabah belanja tanpa akun (cukup nama dan nomor HP), memilih bayar lewat VA, QRIS, atau di kasir. Stok langsung dipesan dan dilepas kembali bila tidak dibayar dalam batas waktu. Setelah lunas, pengiriman dibuat otomatis dalam salah satu dari tiga cara:</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Cara kirim</th><th>Diproses oleh</th><th>Bukti selesai</th></tr></thead>
+  <tbody>
+   <tr><td><b>Armada Masri-M</b> (dalam kota)</td><td>Admin Cabang menjadwalkan, Driver mengantar</td><td>Nama penerima, catatan, foto</td></tr>
+   <tr><td><b>Kurir mitra</b> (JNE, J&amp;T, SiCepat, …)</td><td>Admin Cabang / Gudang memesan kurir</td><td>Nomor resi & status dari kurir</td></tr>
+   <tr><td><b>Ambil sendiri</b></td><td>Petugas cabang</td><td>Kode 6 digit dari nasabah + KTP</td></tr>
+  </tbody>
+ </table></div>
+
+ <h3>Alur 3 · Barang: dari pemasok ke rak cabang</h3>
+ <p>Gudang Pusat mencatat <b>penerimaan barang</b> dari pemasok (otomatis menjadi persediaan dan hutang dagang). Cabang mengajukan <b>permintaan stok</b>, Manager Cabang menyetujui, Gudang mengirim, dan Admin Cabang mencatat penerimaan (selisih wajib dicatat). Barang rusak masuk <b>karantina</b>: diperbaiki, diklaim ke pemasok, atau dihapus buku. <b>Stock opname</b> berkala menyamakan catatan dengan fisik.</p>
+
+ <h3>Uang: dari kasir ke laporan keuangan</h3>
+ <p>Kasir bekerja dalam <b>shift</b>: buka dengan saldo awal, semua penerimaan dan pengeluaran tunai tercatat, tutup dengan hitung fisik dan setoran bank, lalu diverifikasi Manager Cabang. Biaya operasional cabang diajukan Admin Cabang dan disetujui Manager Cabang (di atas batas, oleh Business Manager). Semua ini menjadi jurnal otomatis; Bookkeeping cukup memeriksa, merekonsiliasi bank, membayar hutang pemasok, dan menutup periode. Laporan laba rugi dan neraca tersedia per kantor maupun gabungan.</p>
+</div></section>
+
+<section class="band" id="peran"><div class="wrap">
+ <h2>Peran: 12 jabatan, siapkan orangnya sebelum sistem dijalankan</h2>
+ <p>Setiap staf punya satu akun dengan satu peran, ditempatkan di satu kantor. Sistem menolak penempatan yang tidak cocok, misalnya Admin Cabang di Kantor Pusat. Jumlah orang di bawah adalah <b>saran minimal</b> untuk mulai dengan satu Kantor Pusat dan satu cabang.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Peran</th><th>Kantor</th><th>Tanggung jawab utama</th><th>Authenticator</th><th>Saran orang</th></tr></thead>
+  <tbody>
+   <tr><td><b>Super Admin</b></td><td>Pusat</td><td>Kantor & cabang, akun staf, parameter bisnis (margin, batas, ongkir), notifikasi, audit log</td><td><span class="tag">wajib</span></td><td>1 (pemilik atau orang IT tepercaya)</td></tr>
+   <tr><td><b>Business Manager</b></td><td>Pusat</td><td>Keputusan pembiayaan, KYC dompet, kualitas portofolio, biaya besar, mitra B2B</td><td><span class="tag">wajib</span></td><td>2 (komite untuk nilai besar)</td></tr>
+   <tr><td><b>Bookkeeping</b></td><td>Pusat</td><td>Jurnal, buku besar, laporan, rekonsiliasi bank & piutang, hutang pemasok, tutup periode</td><td><span class="tag">wajib</span></td><td>1</td></tr>
+   <tr><td><b>System Admin</b></td><td>Pusat</td><td>Produk, kategori, harga, foto, posisi stok, mitra & distributor</td><td><span class="tag">wajib</span></td><td>1</td></tr>
+   <tr><td><b>Gudang Pusat</b></td><td>Pusat</td><td>Penerimaan barang, transfer ke cabang, opname, karantina, pengiriman dari pusat</td><td>opsional</td><td>1–2</td></tr>
+   <tr><td><b>Helpdesk Pusat</b></td><td>Pusat</td><td>Satu pintu keluhan nasabah, eskalasi ke cabang, retur & refund</td><td>opsional</td><td>1</td></tr>
+   <tr><td><b>Marketing</b></td><td>Pusat</td><td>Kode promo, banner, produk unggulan, kampanye WhatsApp/email, konten website</td><td>opsional</td><td>1 (boleh paruh waktu)</td></tr>
+   <tr><td><b>Manager Cabang</b></td><td>Cabang</td><td>Memimpin cabang & AO, rekomendasi kredit, persetujuan stok & biaya, verifikasi shift kasir</td><td><span class="tag">wajib</span></td><td>1 per cabang</td></tr>
+   <tr><td><b>Admin Cabang</b></td><td>Cabang</td><td>Stok cabang, pengiriman, serah terima akad, biaya operasional, tindak lanjut eskalasi, kas kecil</td><td>opsional</td><td>1 per cabang</td></tr>
+   <tr><td><b>Account Officer</b></td><td>Cabang</td><td>Membantu pengajuan, KYC, survei, rekomendasi, akad, collection</td><td>opsional</td><td>1–2 per cabang</td></tr>
+   <tr><td><b>Kasir</b></td><td>Cabang/Pusat</td><td>Angsuran, uang muka, order tunai, kas keluar, shift & setoran</td><td><span class="tag">wajib</span></td><td>1 per cabang</td></tr>
+   <tr><td><b>Driver</b></td><td>Cabang/Pusat</td><td>Tugas antar, berangkat, bukti terima</td><td>opsional</td><td>1–2 per cabang</td></tr>
+  </tbody>
+ </table></div>
+ <div class="cols">
+  <div>
+   <h3>Pemisahan tugas yang harus dijaga</h3>
+   <ul class="chk">
+    <li>Kasir tidak merangkap Bookkeeping (yang menerima uang tidak memeriksa catatannya sendiri).</li>
+    <li>Account Officer tidak merangkap Kasir maupun Business Manager.</li>
+    <li>Business Manager tidak menyetujui pengajuan yang ia buat atau survei sendiri.</li>
+    <li>Super Admin dipakai untuk pengaturan, bukan transaksi harian.</li>
+    <li>Bila satu orang terpaksa memegang dua tugas, buat dua akun terpisah dan catat alasannya.</li>
+   </ul>
+  </div>
+  <div>
+   <h3>Di luar sistem, tetapi wajib ada</h3>
+   <ul class="chk">
+    <li><b>Dewan Pengawas Syariah (DPS):</b> menyetujui akad, margin, ta'zir, ibra', dan penyaluran dana kebajikan.</li>
+    <li><b>Konsultan hukum:</b> izin usaha (OJK), aturan uang elektronik (BI) untuk dompet, UU PDP, pendaftaran PSE.</li>
+    <li><b>Pengelola IT:</b> deploy, cadangan, pemantauan, dan pemegang kunci enkripsi cadangan.</li>
+    <li><b>Petugas pelindungan data pribadi</b> sesuai UU PDP.</li>
+   </ul>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="persiapan"><div class="wrap">
+ <h2>Sebelum mulai: lima kelompok persiapan</h2>
+ <div class="cols">
+  <div>
+   <h3>1. Izin, hukum & syariah</h3>
+   <ul class="chk">
+    <li>Pastikan model jual-beli cicilan dengan dana sendiri tidak memerlukan izin OJK, atau urus izinnya.</li>
+    <li>Dompet nasabah: pastikan aturan Bank Indonesia sebelum dibuka untuk umum.</li>
+    <li>DPS meninjau akad, margin per tenor, uang muka, ta'zir, ibra', retur & iqalah.</li>
+    <li>Konsultan hukum memeriksa draf Syarat & Ketentuan dan Kebijakan Privasi di aplikasi.</li>
+    <li>Pendaftaran PSE Lingkup Privat (Komdigi).</li>
+   </ul>
+   <h3>2. Parameter bisnis (Super Admin)</h3>
+   <ul class="chk">
+    <li>Nama badan usaha, alamat terdaftar, email privasi, WhatsApp CS.</li>
+    <li>Margin per tenor, uang muka minimal, batas rasio angsuran (DSR), batas persetujuan BM.</li>
+    <li>Ta'zir & masa tenggang, potongan pelunasan dipercepat.</li>
+    <li>Ongkir armada, gratis ongkir, biaya pasang; batas biaya yang perlu persetujuan.</li>
+    <li>Batas dompet (saat ini saldo maks. Rp20 juta, top-up Rp40 juta per bulan).</li>
+   </ul>
+  </div>
+  <div>
+   <h3>3. Penyedia & infrastruktur</h3>
+   <ul class="chk">
+    <li>Midtrans (kunci produksi) dan alamat notifikasinya.</li>
+    <li>Biteship (kunci live) dan kode pos setiap cabang.</li>
+    <li>Fonnte dengan nomor WhatsApp khusus Masri-M; uji lewat Super Admin → Notifikasi Nasabah.</li>
+    <li>Email pengirim (SMTP), opsional asisten virtual (Anthropic).</li>
+    <li>Bucket & token R2 khusus Masri-M (saat ini meminjam milik psd); cadangan off-site; pemantau & alert.</li>
+   </ul>
+   <h3>4. Data master</h3>
+   <ul class="chk">
+    <li>Kantor Pusat dan setiap cabang: alamat, kode pos, telepon.</li>
+    <li>Produk: SKU, kategori, spesifikasi, berat & dimensi, garansi, foto, harga tunai.</li>
+    <li>Pemasok & distributor: kontak, rekening, tempo bayar.</li>
+   </ul>
+   <h3>5. Orang & akun</h3>
+   <ul class="chk">
+    <li>Akun setiap staf dibuat Super Admin; password sementara wajib diganti saat masuk pertama.</li>
+    <li>Peran wajib Authenticator memasang Google Authenticator dan menyimpan 10 kode cadangan.</li>
+    <li>Pelatihan per peran di server uji memakai data demo.</li>
+   </ul>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="migrasi"><div class="wrap">
+ <h2>Migrasi dari pencatatan manual: mulai dari saldo awal yang bersih, uji satu cabang dulu</h2>
+ <p>Kunci migrasi adalah satu <b>tanggal potong (cut-off)</b>: semua yang terjadi sebelum tanggal itu tetap di catatan manual dan dipindahkan sebagai <b>saldo awal</b>; semua yang terjadi sesudahnya dicatat di Masri-M.</p>
+ <div class="warn"><b>Penting:</b> semua saldo awal dimasukkan lewat menu <b>Bookkeeping → Migrasi &amp; Saldo Awal</b> dengan mengunggah file Excel/CSV (templat tersedia di sana): kontrak cicilan berjalan, kas &amp; bank, stok, hutang pemasok, dan piutang lain-lain. Setiap file diperiksa dulu baris per baris tanpa menyimpan; impor hanya bisa dilakukan bila semua baris valid.</div>
+ <dl class="time">
+  <dt>8 minggu sebelum</dt><dd><b>Inventaris data manual</b>Daftar produk & harga, pemasok, stok per lokasi, saldo kas dan bank, hutang pemasok, serta daftar kontrak cicilan yang masih berjalan (nasabah, barang, sisa pokok & margin, jadwal, tunggakan).</dd>
+  <dt>6 minggu sebelum</dt><dd><b>Isi data master</b>Super Admin membuat kantor, cabang, dan akun staf. System Admin memasukkan produk, harga, dan foto (untuk ratusan produk, tim IT bisa mengimpor sekaligus dengan skrip yang sama seperti katalog awal). Pemasok dicatat di menu Mitra B2B / Pemasok.</dd>
+  <dt>4 minggu sebelum</dt><dd><b>Pelatihan & uji coba</b>Setiap peran berlatih di server uji dengan skenario demo. Tinjauan DPS & hukum diselesaikan.</dd>
+  <dt>Hari cut-off</dt><dd><b>Hitung fisik dan tutup buku manual</b>Stock opname fisik di gudang dan setiap cabang, hitung kas, cetak saldo bank, tutup buku manual per tanggal itu.</dd>
+  <dt>Hari pertama</dt><dd><b>Masukkan saldo awal (satu tanggal saldo untuk semua)</b><span>Di menu <b>Migrasi &amp; Saldo Awal</b>, Bookkeeping mengunggah: <b>Kas &amp; Bank</b> (hitung fisik kas tiap kantor dan saldo rekening koran), <b>Stok</b> (hasil opname per lokasi dengan harga pokok — menjadi dokumen penerimaan SA-… yang bukan pembelian, jadi tidak menimbulkan hutang), <b>Hutang Pemasok</b> (sisa per faktur — muncul sebagai faktur terbuka yang dibayar lewat menu Hutang Pemasok), dan <b>Piutang Lain-lain</b> (klaim pemasok, pinjaman karyawan, uang muka). Lawan semua saldo masuk ke akun penampung <b>3901 Saldo Awal Migrasi</b>.</span></dd>
+  <dt>Hari pertama</dt><dd><b>Kontrak cicilan berjalan dan penutupan akun 3901</b><span>Di tab <b>Kontrak Murabahah</b>, unggah daftar kontrak yang belum lunas: sistem membuat akad aktif, jadwal angsuran (yang sudah dibayar ditandai lunas), dan jurnal piutang. Sejak hari itu angsuran diterima Kasir, ta'zir dan pengingat WhatsApp berjalan otomatis. Terakhir, cocokkan ringkasan <b>neraca pembuka</b> di halaman yang sama dengan neraca buku lama, lalu nolkan akun 3901 dengan satu jurnal manual ke Modal Disetor (3101) dan Laba Ditahan (3201). Rincian: <code>docs/MIGRASI-KONTRAK.md</code>.</span></dd>
+  <dt>2–4 minggu</dt><dd><b>Jalan paralel di satu cabang percontohan</b>Cabang percontohan memakai Masri-M penuh sambil tetap mencatat manual. Setiap hari cocokkan kas kasir, stok, dan jumlah pengajuan. Selisih diselidiki sebelum cabang lain menyusul.</dd>
+  <dt>Go-live</dt><dd><b>Berhenti mencatat manual</b>Cabang lain dibuka bertahap. Akun uji dinonaktifkan, mode demo dimatikan, dan basis data produksi dimulai bersih dari data contoh.</dd>
+ </dl>
+</div></section>
+
+<section class="band" id="harian"><div class="wrap">
+ <h2>Kerja harian: setiap peran punya satu daftar pekerjaan</h2>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Peran</th><th>Awal hari</th><th>Sepanjang hari</th><th>Akhir hari / berkala</th></tr></thead>
+  <tbody>
+   <tr><td><b>Kasir</b></td><td>Buka shift dengan saldo awal</td><td>Terima angsuran, uang muka, order tunai; kas keluar</td><td>Tutup shift, hitung fisik, setor bank</td></tr>
+   <tr><td><b>Admin Cabang</b></td><td>Cek pengiriman & barang siap ambil</td><td>Jadwalkan driver, serah terima, ajukan biaya, tindak lanjut eskalasi</td><td>Catat penerimaan transfer stok</td></tr>
+   <tr><td><b>Driver</b></td><td>Buka Tugas Pengiriman</td><td>Berangkat, antar, foto bukti terima</td><td>Laporkan antar gagal beserta alasan</td></tr>
+   <tr><td><b>Account Officer</b></td><td>Cek pengajuan baru & collection</td><td>KYC, survei, rekomendasi, akad</td><td>Kunjungi nasabah menunggak</td></tr>
+   <tr><td><b>Manager Cabang</b></td><td>Dasbor cabang</td><td>Tugaskan AO, rekomendasi, setujui stok & biaya</td><td>Verifikasi shift kasir</td></tr>
+   <tr><td><b>Business Manager</b></td><td>Antrean persetujuan</td><td>Putuskan pembiayaan, KYC dompet</td><td>Pantau kualitas portofolio & Problem Status</td></tr>
+   <tr><td><b>Gudang Pusat</b></td><td>Permintaan cabang</td><td>Terima barang, kirim transfer, karantina</td><td>Stock opname berkala</td></tr>
+   <tr><td><b>Bookkeeping</b></td><td>Ringkasan akuntansi</td><td>Hutang pemasok, rekonsiliasi bank (impor CSV BCA/Mandiri/BSI)</td><td>Rekonsiliasi piutang, tutup periode bulanan</td></tr>
+   <tr><td><b>Helpdesk</b></td><td>Tiket baru & SLA terlambat</td><td>Tangani atau eskalasi ke cabang</td><td>Konfirmasi ke nasabah lalu tutup tiket</td></tr>
+  </tbody>
+ </table></div>
+ <p>Nasabah bisa melayani diri sendiri lewat <b>Akun Saya</b>: melihat jadwal angsuran, mengunduh akad dan kwitansi, membayar, melacak pesanan, mengatur keamanan, dan mengajukan pembiayaan baru. Pengingat angsuran dikirim otomatis lewat WhatsApp pada H-3, hari H, dan H+1.</p>
+</div></section>
+
+<section class="band" id="keamanan"><div class="wrap">
+ <h2>Keamanan & data: berlapis, tercatat, dan dicadangkan</h2>
+ <div class="cols">
+  <div>
+   <h3>Staf</h3>
+   <p>Password minimal 10 karakter; akun terkunci 15 menit setelah 5 kali salah; sesi 8 jam. Peran berisiko wajib Google Authenticator. Setiap login, perubahan pengaturan, dan setiap kali foto KTP dibuka tercatat di <b>Audit Log</b>.</p>
+   <h3>Nasabah</h3>
+   <p>Masuk dengan nomor HP + password; di perangkat baru diminta kode lewat metode pilihan (WhatsApp, email, atau Authenticator). Aksi penting (ganti keamanan, pengajuan pembiayaan, pelunasan) wajib kode ulang. <b>PIN 6 digit</b> hanya untuk membayar dari dompet.</p>
+  </div>
+  <div>
+   <h3>Data pribadi</h3>
+   <p>KTP dan selfie hanya di penyimpanan privat dan hanya bisa dibuka staf berwenang. Persetujuan S&amp;K dan privasi dicatat beserta waktunya. Nasabah bisa mengunduh datanya dan meminta penghapusan lewat Akun Saya (diproses Helpdesk).</p>
+   <h3>Cadangan & pemulihan</h3>
+   <p>Cadangan otomatis setiap hari pukul 02.00 WIB (14 hari + 12 bulanan), uji pulih otomatis setiap Minggu, dan salinan terenkripsi di luar server. <b>Kunci pembuka cadangan hanya ada di komputer pengelola</b>, tidak di server; simpan di dua tempat aman.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="status"><div class="wrap">
+ <h2>Status saat ini dan yang belum ada</h2>
+ <p>Server uji <b>masrim.digitalcoop.id</b> berisi 26 produk (elektronik & furnitur), 28 mitra, dan skenario demo satu bulan di Cabang Payakumbuh. Pembayaran dan kurir masih tiruan, WhatsApp belum tersambung, dan kode verifikasi tampil di layar dengan label "MODE DEMO". Data harga dan foto diambil dari toko online sebagai data uji.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Belum ada / belum selesai</th><th>Dampak</th><th>Saran</th></tr></thead>
+  <tbody>
+   <tr><td><b>Pre-order tanpa stok</b></td><td>Barang inden belum bisa dibeli tunai</td><td>Dibangun bila model dropship/pre-order dijalankan</td></tr>
+   <tr><td><b>Stok konsinyasi</b></td><td>Barang titipan pemasok belum bisa dicatat terpisah</td><td>Dibangun bila ada kesepakatan konsinyasi</td></tr>
+   <tr><td><b>Refund saldo dompet ke rekening</b></td><td>Saldo dompet hanya bisa dipakai belanja</td><td>Tunggu kepastian aturan Bank Indonesia</td></tr>
+   <tr><td><b>Penyedia produksi</b></td><td>Pembayaran, kurir, WhatsApp belum sungguhan</td><td>Daftar Midtrans, Biteship, Fonnte; isi kunci di server</td></tr>
+   <tr><td><b>Izin & tinjauan</b></td><td>Risiko hukum dan syariah</td><td>OJK, BI, PSE, UU PDP; persetujuan DPS</td></tr>
+  </tbody>
+ </table></div>
+ <h3>Langkah teknis saat go-live</h3>
+ <ul class="chk">
+  <li>Isi kunci produksi semua penyedia; hapus <code>ALLOW_INSECURE_PRODUCTION</code> dan <code>DEMO_SHOW_OTP</code> (server menolak berjalan bila masih ada).</li>
+  <li>Mulai dengan basis data bersih tanpa data contoh; nonaktifkan akun uji; ganti password Super Admin.</li>
+  <li>Pastikan cadangan off-site berjalan dan uji pulih berhasil; alert WhatsApp diterima pengelola.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="istilah"><div class="wrap">
+ <h2>Istilah</h2>
+ <dl class="gl">
+  <dt>Murabahah</dt><dd>Jual-beli: Masri-M membeli barang lalu menjualnya kepada nasabah dengan margin yang disepakati di awal, dibayar bertahap.</dd>
+  <dt>Uang muka (urbun)</dt><dd>Pembayaran awal nasabah saat akad; sisa harga dibagi menjadi angsuran tetap.</dd>
+  <dt>Ta'zir</dt><dd>Denda keterlambatan bernominal tetap yang disalurkan untuk sosial (dana kebajikan), bukan pendapatan.</dd>
+  <dt>Ibra'</dt><dd>Potongan sisa margin yang diberikan saat nasabah melunasi lebih cepat.</dd>
+  <dt>Iqalah</dt><dd>Pembatalan akad atas kesepakatan kedua pihak setelah serah terima.</dd>
+  <dt>DSR</dt><dd>Rasio angsuran terhadap penghasilan; dipakai untuk menilai kemampuan bayar.</dd>
+  <dt>KYC</dt><dd>Pemeriksaan identitas nasabah (KTP, selfie, dokumen pendukung).</dd>
+  <dt>RAK</dt><dd>Rekening Antar Kantor: penyeimbang otomatis bila transaksi melibatkan Pusat dan cabang.</dd>
+  <dt>Shift kasir</dt><dd>Periode kerja kasir dari buka (saldo awal) sampai tutup (hitung fisik & setoran).</dd>
+  <dt>Cut-off</dt><dd>Tanggal batas pindah dari pencatatan manual ke sistem.</dd>
+ </dl>
+</div></section>
+
+<footer class="band"><div class="wrap">
+ <p>Panduan ini merangkum cara kerja sistem per 6 Desember 2026. Rincian teknis ada di repositori: README, docs/DEPLOY.md (server & cadangan), docs/KEPATUHAN.md (hukum, syariah, data pribadi), dan docs/AKUN-NASABAH.md (akun & dompet nasabah). Isi S&amp;K dan Kebijakan Privasi di aplikasi masih draf dan wajib ditinjau konsultan hukum.</p>
+</div></footer>
+</body>
+</html>
