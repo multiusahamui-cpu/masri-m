@@ -35,7 +35,7 @@ export const ACC = {
   CASH: '1101', BANK: '1102', GATEWAY: '1103', AR_MURABAHAH: '1201', DEFERRED_MARGIN: '1202', SUPPLIER_CLAIM: '1203', INVENTORY: '1301', IN_TRANSIT: '1302', QUARANTINE: '1303',
   VAT_IN: '1401', RAK: '1901',
   AP: '2101', DP_MURABAHAH: '2201', ORDER_ADVANCE: '2202', IQALAH_PAYABLE: '2203', WALLET: '2204', CHARITY: '2301', VAT_OUT: '2401',
-  CAPITAL: '3101', RETAINED: '3201',
+  CAPITAL: '3101', RETAINED: '3201', OPENING: '3901',
   SALES: '4101', SALES_RETURN: '4102', MARGIN_INCOME: '4201', SHIPPING_INCOME: '4301', OTHER_INCOME: '4901',
   COGS: '5101', WARRANTY: '5102', INV_VARIANCE: '5103', CASH_VARIANCE: '5104', BANK_FEE: '6110',
 } as const;
@@ -67,6 +67,7 @@ const COA: [string, string, AccType, 'debit' | 'credit', string, string?][] = [
   ['2401', 'Pajak Keluaran (PPN / SST)', 'liability', 'credit', 'Kewajiban Pajak'],
   ['3101', 'Modal Disetor', 'equity', 'credit', 'Ekuitas'],
   ['3201', 'Laba Ditahan', 'equity', 'credit', 'Ekuitas'],
+  ['3901', 'Saldo Awal Migrasi', 'equity', 'credit', 'Ekuitas', 'Akun penampung saldo awal dari sistem manual (kontrak berjalan, dll.) — dinolkan ke Modal / Laba Ditahan setelah neraca pembuka dicocokkan'],
   ['4101', 'Penjualan Tunai', 'income', 'credit', 'Pendapatan Usaha'],
   ['4102', 'Retur & Pembatalan Penjualan', 'income', 'debit', 'Pendapatan Usaha', 'Akun kontra pendapatan'],
   ['4201', 'Pendapatan Margin Murabahah', 'income', 'credit', 'Pendapatan Usaha'],

@@ -8,7 +8,7 @@ import {
   PenTool, Calendar, Scale, Banknote, PlusCircle, MessageSquare, Book, 
   AlertTriangle, BookOpen, FileBarChart, Calculator, Megaphone, Tag, Mail,
   Briefcase, Database, Store, Headset, HelpCircle, ShieldCheck, SlidersHorizontal, KeyRound, Building2, Siren, Inbox, Receipt, UserCog, Boxes, ArrowLeftRight, ClipboardCheck, Layers, Bot, RotateCcw, Vault, HandCoins, BellRing, Landmark, HeartHandshake, ListChecks, Lock, BookText, ShieldAlert, Undo2, Ticket, Image, Star, Handshake
-, Globe } from 'lucide-react';
+, Globe, Upload } from 'lucide-react';
 
 /** Menu atas website. href = bagian di beranda; view = halaman tersendiri. */
 export const NAV_LINKS: { key: string; href?: string; view?: 'service' | 'promo' }[] = [
@@ -128,6 +128,7 @@ export const ROLE_MENUS: Record<RoleType, MenuItem[]> = {
     { id: 'bs', label: 'Neraca', icon: React.createElement(Landmark) },
     { id: 'charity', label: 'Dana Kebajikan', icon: React.createElement(HeartHandshake) },
     { id: 'recon', label: 'Rekonsiliasi Piutang', icon: React.createElement(ListChecks) },
+    { id: 'migration', label: 'Migrasi Kontrak', icon: React.createElement(Upload) },
     { id: 'payables', label: 'Hutang Pemasok', icon: React.createElement(Truck) },
     { id: 'bankrec', label: 'Rekonsiliasi Bank', icon: React.createElement(Landmark) },
     { id: 'claims', label: 'Klaim Pemasok', icon: React.createElement(ShieldAlert) },

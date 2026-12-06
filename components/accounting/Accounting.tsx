@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpen, BookText, Scale, TrendingUp, Landmark, HeartHandshake, ListChecks, Lock, Unlock, RefreshCw, Plus, Download, Undo2, AlertTriangle,
-  CheckCircle2, LayoutDashboard, Trash2, FileSpreadsheet,
+  CheckCircle2, LayoutDashboard, Trash2, FileSpreadsheet, Upload,
 } from 'lucide-react';
 import { api, ApiError, qs } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
@@ -18,7 +18,7 @@ interface RowT extends Amounts { code: string; name: string; group: string }
 interface GroupT extends Amounts { group: string; rows: RowT[] }
 
 export const SOURCE_LABEL: Record<string, string> = {
-  stock: 'Persediaan', payment: 'Penerimaan', refund: 'Refund', expense: 'Biaya', shift: 'Shift kasir', charity: 'Dana kebajikan', manual: 'Manual', reversal: 'Pembalik',
+  stock: 'Persediaan', payment: 'Penerimaan', refund: 'Refund', expense: 'Biaya', shift: 'Shift kasir', charity: 'Dana kebajikan', manual: 'Manual', reversal: 'Pembalik', migration: 'Saldo awal migrasi',
 };
 const TYPE_LABEL: Record<string, string> = { asset: 'Aset', liability: 'Kewajiban', equity: 'Ekuitas', income: 'Pendapatan', expense: 'Beban' };
 const nf = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -110,7 +110,7 @@ const BalancedBadge: React.FC<{ ok: boolean; label?: string }> = ({ ok, label })
 // ---------------------------------------------------------------------------
 // Modul utama (role Bookkeeping) & laporan baca-saja (BM, Manager Cabang)
 // ---------------------------------------------------------------------------
-export const ACCOUNTING_MENUS = ['dashboard', 'journal', 'ledger', 'trial', 'pl', 'bs', 'charity', 'recon', 'coa', 'periods'] as const;
+export const ACCOUNTING_MENUS = ['dashboard', 'journal', 'ledger', 'trial', 'pl', 'bs', 'charity', 'recon', 'migration', 'coa', 'periods'] as const;
 
 export const AccountingModule: React.FC<{ menu: string; currentUser: AuthUser; onNavigate?: (m: string) => void }> = ({ menu, currentUser, onNavigate }) => {
   const canEdit = currentUser.roleCode === 'finance';
@@ -122,6 +122,7 @@ export const AccountingModule: React.FC<{ menu: string; currentUser: AuthUser; o
     case 'bs': return <BalanceSheetPage currentUser={currentUser} />;
     case 'charity': return <CharityPage currentUser={currentUser} canEdit={canEdit} />;
     case 'recon': return <ReconciliationPage currentUser={currentUser} />;
+    case 'migration': return canEdit ? <MigrationPage /> : null;
     case 'coa': return <CoaPage canEdit={canEdit} />;
     case 'periods': return <PeriodsPage canEdit={canEdit} />;
     default: return <AccountingDashboard currentUser={currentUser} canEdit={canEdit} onNavigate={onNavigate} />;
@@ -606,6 +607,115 @@ const ReconciliationPage: React.FC<{ currentUser: AuthUser }> = ({ currentUser }
           </table>
         )}
       </Card>
+    </div>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Migrasi kontrak cicilan berjalan dari sistem manual
+// ---------------------------------------------------------------------------
+interface MigRow {
+  line: number; contractNo: string; customer: string; phone: string; branchCode: string; item: string; status: 'ok' | 'error' | 'exists' | 'paid_off';
+  errors: string[]; warnings: string[]; customerMatch: string | null; currency: string; total: number; tenor: number; monthly: number;
+  paid: number; outstanding: number; deferredMargin: number; paidCount: number; overdueCount: number; overdueAmount: number; nextDue: string | null;
+}
+interface MigResult {
+  cutoverDate: string; rows: MigRow[]; committed: boolean; imported: { contractNo: string; appNo: string; customerNo: string; journalNo: string | null }[];
+  summary: { total: number; ok: number; errors: number; exists: number; paidOff: number; outstanding: Record<string, number>; deferredMargin: Record<string, number>; newCustomers: number };
+}
+const MIG_STATUS: Record<MigRow['status'], [string, string]> = {
+  ok: ['Siap', 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'], error: ['Salah', 'bg-red-100 text-red-700'],
+  exists: ['Sudah ada', 'bg-slate-100 text-slate-600'], paid_off: ['Lunas — dilewati', 'bg-slate-100 text-slate-600'],
+};
+const MigrationPage: React.FC = () => {
+  const [csv, setCsv] = useState<string | null>(null);
+  const [fileName, setFileName] = useState('');
+  const [cutover, setCutover] = useState(today());
+  const [res, setRes] = useState<MigResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<'all' | 'problem'>('all');
+  const run = async (commit: boolean, text = csv) => {
+    if (!text) return;
+    setBusy(true); setError(null);
+    try { setRes(await api.post<MigResult>('/accounting/migration/contracts', { csv: text, cutoverDate: cutover, commit })); }
+    catch (e) { setError((e as ApiError).message); } finally { setBusy(false); }
+  };
+  const pick = async (f: File | undefined) => {
+    if (!f) return;
+    if (f.size > 5_000_000) { setError('File terlalu besar (maks. 5 MB) — pecah per cabang'); return; }
+    const text = await f.text();
+    setFileName(f.name); setCsv(text); setRes(null);
+    run(false, text);
+  };
+  const commit = () => {
+    if (!res) return;
+    if (!window.confirm(`Impor ${res.summary.ok} akad per tanggal saldo ${cutover}? Akad, jadwal angsuran, dan jurnal saldo awal akan dibuat. Jurnal otomatis tidak bisa dibalik — koreksi lewat jurnal manual.`)) return;
+    run(true);
+  };
+  const rows = res ? res.rows.filter((r) => filter === 'all' || r.status === 'error' || r.warnings.length) : [];
+  const s = res?.summary;
+  return (
+    <div className="space-y-4">
+      <PageHeader icon={<Upload className="w-6 h-6" />} title="Migrasi Kontrak Berjalan" subtitle="Pindahkan akad cicilan yang masih berjalan dari sistem manual: akad aktif + jadwal angsuran + jurnal saldo awal"
+        actions={<a className={btnSecondary} href="/api/accounting/migration/contracts/template.csv"><Download className="w-4 h-4" />Unduh templat (CSV)</a>} />
+      <Card className="p-4 space-y-3 text-sm">
+        <ol className="list-decimal pl-5 space-y-1 text-slate-600 dark:text-slate-300">
+          <li>Isi templat di Excel, satu baris per akad yang <b>belum lunas</b>. Simpan sebagai CSV.</li>
+          <li>Pilih <b>tanggal saldo</b> = tanggal posisi data (umumnya sehari sebelum go-live). Pembayaran setelah tanggal ini dicatat lewat Kasir.</li>
+          <li>Unggah file — sistem memeriksa semua baris tanpa menyimpan. Perbaiki baris <b>Salah</b> di Excel lalu unggah ulang.</li>
+          <li>Setelah semua baris valid, tekan <b>Impor</b>. Akad yang sudah pernah diimpor otomatis dilewati.</li>
+        </ol>
+        <div className="flex flex-wrap items-end gap-3">
+          <div><label className={labelCls}>Tanggal saldo</label><input type="date" className={inputCls} value={cutover} max={today()} onChange={(e) => { setCutover(e.target.value); setRes(null); }} /></div>
+          <div><label className={labelCls}>File CSV</label><input type="file" accept=".csv,text/csv" className="text-sm" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} /></div>
+          {csv && <button className={btnSecondary} disabled={busy} onClick={() => run(false)}><RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />Periksa ulang {fileName}</button>}
+        </div>
+        <p className="text-xs text-slate-500">Jurnal per akad: Dr 1201 Piutang Murabahah (sisa angsuran) · Cr 1202 Margin Ditangguhkan (sisa margin, proporsional) · Cr 3901 Saldo Awal Migrasi. Setelah neraca pembuka cocok dengan buku lama, Bookkeeping memindahkan saldo 3901 ke Modal / Laba Ditahan dengan jurnal manual.</p>
+      </Card>
+      <ErrorBox message={error} onClose={() => setError(null)} />
+      {busy && !res && <Spinner />}
+      {res && s && <>
+        {res.committed
+          ? <Card className="p-4 border-green-300 bg-green-50 dark:bg-green-900/20"><p className="font-semibold text-green-800 dark:text-green-300 flex items-center gap-2"><CheckCircle2 className="w-5 h-5" />{res.imported.length} akad berhasil diimpor per {res.cutoverDate}{s.exists ? ` · ${s.exists} sudah ada (dilewati)` : ''}</p>
+              <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">Cek menu Rekonsiliasi Piutang — semua akad migrasi harus berstatus "Cocok". Angsuran berikutnya dibayar lewat Kasir seperti biasa.</p></Card>
+          : <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <Stat label="Siap diimpor" value={`${s.ok} akad`} tone={s.ok ? 'ok' : undefined} hint={`${s.newCustomers} nasabah baru`} />
+              <Stat label="Baris salah" value={String(s.errors)} tone={s.errors ? 'warn' : 'ok'} hint={`${s.exists} sudah ada · ${s.paidOff} lunas (dilewati)`} />
+              {(Object.entries(s.outstanding) as [string, number][]).map(([cur, v]) => <Stat key={cur} label={`Sisa piutang (${cur})`} value={formatMoney(v, cur)} hint={`margin ditangguhkan ${formatMoney(s.deferredMargin[cur] ?? 0, cur)}`} />)}
+              {(Object.entries(s.outstanding) as [string, number][]).map(([cur, v]) => <Stat key={`n${cur}`} label={`Nilai bersih → akun 3901 (${cur})`} value={formatMoney(v - (s.deferredMargin[cur] ?? 0), cur)} hint="cocokkan dengan piutang bersih di buku lama" />)}
+            </div>}
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={filter === 'problem'} onChange={(e) => setFilter(e.target.checked ? 'problem' : 'all')} />Hanya yang salah / perlu dicek</label>
+          {!res.committed && <button className={btnPrimary} disabled={busy || s.errors > 0 || s.ok === 0} onClick={commit} title={s.errors ? 'Perbaiki baris salah dulu' : undefined}>
+            <Upload className="w-4 h-4" />{s.errors ? `Perbaiki ${s.errors} baris salah dulu` : `Impor ${s.ok} akad`}</button>}
+        </div>
+        <Card className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 dark:bg-slate-900/40"><tr><Th>Baris</Th><Th>Akad</Th><Th>Nasabah</Th><Th>Barang</Th><Th right>Angsuran</Th><Th right>Lunas</Th><Th right>Sisa piutang</Th><Th right>Margin ditangguhkan</Th><Th>Status & catatan</Th></tr></thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+              {rows.map((r) => (
+                <tr key={r.line} className={r.status === 'error' ? 'bg-red-50 dark:bg-red-900/10' : ''}>
+                  <Td className="text-xs text-slate-500">{r.line}</Td>
+                  <Td className="font-mono text-xs whitespace-nowrap">{r.contractNo} <span className="text-slate-400">{r.branchCode}</span></Td>
+                  <Td>{r.customer}<p className="text-xs text-slate-500">{r.phone} · {r.customerMatch ? `nasabah ${r.customerMatch}` : 'nasabah baru'}</p></Td>
+                  <Td className="text-xs">{r.item}</Td>
+                  <Td right>{r.tenor ? `${r.tenor} × ${formatMoney(r.monthly, r.currency)}` : '—'}</Td>
+                  <Td right>{r.paidCount}{r.overdueCount ? <p className="text-xs text-amber-600">{r.overdueCount} menunggak</p> : null}</Td>
+                  <Td right>{acct(r.outstanding)}</Td><Td right>{acct(r.deferredMargin)}</Td>
+                  <Td className="text-xs min-w-[16rem]">
+                    <span className={`inline-block px-2 py-0.5 rounded-full font-semibold ${MIG_STATUS[r.status][1]}`}>{MIG_STATUS[r.status][0]}</span>
+                    {r.errors.map((e, i) => <p key={`e${i}`} className="text-red-700 mt-0.5">✗ {e}</p>)}
+                    {r.warnings.map((w, i) => <p key={`w${i}`} className="text-amber-700 mt-0.5">! {w}</p>)}
+                    {res.imported.find((x) => x.contractNo === r.contractNo) && <p className="text-green-700 mt-0.5">→ {res.imported.find((x) => x.contractNo === r.contractNo)!.appNo}, jurnal {res.imported.find((x) => x.contractNo === r.contractNo)!.journalNo}</p>}
+                  </Td>
+                </tr>
+              ))}
+              {!rows.length && <tr><Td colSpan={9} className="text-center text-slate-500 py-6">Tidak ada baris.</Td></tr>}
+            </tbody>
+          </table>
+        </Card>
+      </>}
     </div>
   );
 };

@@ -8,6 +8,7 @@ import {
 import { HttpError, parseBody } from '../lib/http.js';
 import { requireRole } from '../middleware/auth.js';
 import { writeAudit } from '../lib/audit.js';
+import { contractColumnHelp, contractTemplateCsv, importContracts } from '../lib/migration.js';
 import { ACC, charityNo, createManualJournal, ensureCoa, pendingCount, reverseJournal, syncJournals, wibDate } from '../lib/accounting.js';
 
 /** Akuntansi syariah: jurnal, buku besar, laporan keuangan, dana kebajikan, tutup periode. */
@@ -357,6 +358,27 @@ accountingRouter.get('/accounting/reconciliation', async (req, res) => {
     return { id: r.id, contractNo: r.contract_no, status: r.status, branchCode: r.branch_code, customer: r.customer, opsOutstanding: r2(ops), glReceivable: r2(ar), glDeferredMargin: r2(n(r.gl_deferred)), glDownPayment: r2(dp), marginIncome: r2(n(r.gl_margin_income)), issue };
   });
   res.json({ currency: await currencyOf(b.country), country: b.country, items, issues: items.filter((i) => i.issue).length });
+});
+
+// ---------------------------------------------------------------------------
+// Migrasi kontrak berjalan dari sistem manual (lib/migration.ts)
+// ---------------------------------------------------------------------------
+accountingRouter.get('/accounting/migration/contracts/template.csv', BOOKKEEPER, (_req, res) => {
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="templat-migrasi-kontrak-masri-m.csv"');
+  res.send(contractTemplateCsv());
+});
+accountingRouter.get('/accounting/migration/contracts/columns', BOOKKEEPER, (_req, res) => { res.json({ columns: contractColumnHelp() }); });
+
+accountingRouter.post('/accounting/migration/contracts', BOOKKEEPER, async (req, res) => {
+  const b = parseBody(z.object({ csv: z.string().min(10, 'File kosong').max(5_000_000, 'File terlalu besar (maks. 5 MB) — pecah menjadi beberapa file'), cutoverDate: dateStr, commit: z.boolean().default(false) }), req.body);
+  if (b.cutoverDate > wibDate()) throw new HttpError(400, 'Tanggal saldo tidak boleh di masa depan');
+  const r = await importContracts(b.csv, { cutoverDate: b.cutoverDate, commit: b.commit, actor: req.user! });
+  if (r.committed) {
+    await writeAudit(req, { action: 'migration.contracts_import', entityType: 'migration', entityId: b.cutoverDate,
+      after: { cutoverDate: b.cutoverDate, imported: r.imported.length, skippedExisting: r.summary.exists, skippedPaidOff: r.summary.paidOff, outstanding: r.summary.outstanding, contracts: r.imported.map((i) => i.contractNo) } });
+  }
+  res.status(r.committed ? 201 : 200).json(r);
 });
 
 // ---------------------------------------------------------------------------
