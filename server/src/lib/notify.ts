@@ -1,5 +1,6 @@
 import nodemailer, { type Transporter } from 'nodemailer';
 import { and, eq, inArray, sql } from 'drizzle-orm';
+import { isDemoRecipient } from './demo.js';
 import { db } from '../db/client.js';
 import { customers, notificationOutbox } from '../db/schema.js';
 import { getConfig } from './config.js';
@@ -230,6 +231,11 @@ export async function processOutbox(limit = 30) {
     for (const m of rows) {
       const enabled = m.channel === 'whatsapp' ? waOn !== false : mailOn !== false;
       if (!enabled) { await tx.update(notificationOutbox).set({ status: 'skipped', lastError: 'Kanal dinonaktifkan di Parameter Bisnis' }).where(eq(notificationOutbox.id, m.id)); continue; }
+      // Nomor fiktif skenario demo TIDAK PERNAH dikirim ke penyedia (bisa saja milik orang sungguhan) — lib/demo.ts
+      if (m.channel === 'whatsapp' && isDemoRecipient(m.recipient)) {
+        const redact = SECRET_TEMPLATES.includes(m.template) ? { body: '[kode verifikasi disamarkan]' } : {};
+        await tx.update(notificationOutbox).set({ status: 'skipped', lastError: 'Nomor fiktif skenario demo — tidak dikirim', ...redact }).where(eq(notificationOutbox.id, m.id)); continue;
+      }
       const s = m.channel === 'whatsapp' ? getSenders().whatsapp : getSenders().email;
       try {
         await s.send(m.recipient, m.subject ?? '', m.body);

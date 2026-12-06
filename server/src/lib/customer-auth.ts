@@ -5,6 +5,7 @@ import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { customerOtps, customers, notificationOutbox } from '../db/schema.js';
 import { env, isProd } from '../env.js';
+import { showCodeOnScreen } from './demo.js';
 import { HttpError } from './http.js';
 import { processOutbox } from './notify.js';
 import { countryOfPhone, e164, phoneMatch as rPhoneMatch, validPhoneFor } from './region.js';
@@ -56,7 +57,7 @@ export async function requestOtp(raw: string, ip: string, country = 'ID', lang =
     });
   });
   processOutbox(10).catch((e) => console.error('[otp] gagal mengirim:', e)); // kirim segera, tidak menunggu worker
-  const devCode = !isProd && process.env.ENABLE_DEV_SIMULATION === 'true' && (process.env.WHATSAPP_PROVIDER ?? 'log') === 'log' ? code : undefined;
+  const devCode = showCodeOnScreen('whatsapp', phone) ? code : undefined; // mode demo/dev saja (lib/demo.ts)
   return { sentTo: mask(phone), expiresInSec: OTP_TTL_MIN * 60, devCode };
 }
 

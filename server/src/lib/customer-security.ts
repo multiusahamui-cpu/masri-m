@@ -14,6 +14,7 @@ import { customerDevices, customerMfaChallenges, customers, notificationOutbox }
 import { env, isProd } from '../env.js';
 import { HttpError } from './http.js';
 import { processOutbox } from './notify.js';
+import { showCodeOnScreen } from './demo.js';
 import { subKey } from './security.js';
 import { consumeBackupCode, openSecret, verifyTotp } from './totp.js';
 import { phoneMatch } from './customer-auth.js';
@@ -122,8 +123,7 @@ export async function sendChallenge(c: CustomerRow, purpose: string, opts: { cha
     }
   });
   if (channel !== 'totp') processOutbox(10).catch((e) => console.error('[mfa] gagal mengirim:', e));
-  const devCode = channel !== 'totp' && !isProd && process.env.ENABLE_DEV_SIMULATION === 'true'
-    && ((channel === 'whatsapp' && (process.env.WHATSAPP_PROVIDER ?? 'log') === 'log') || (channel === 'email' && !process.env.SMTP_URL)) ? code : undefined;
+  const devCode = showCodeOnScreen(channel, recipient) ? code : undefined; // mode demo/dev saja (lib/demo.ts)
   return { challengeId: id, channel, sentTo: channel === 'email' ? maskEmail(recipient!) : channel === 'whatsapp' ? maskPhone(recipient!) : null, devCode };
 }
 
