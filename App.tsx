@@ -92,10 +92,14 @@ function App() {
       if (st?.orderNo) setTrackOrderNo(st.orderNo);
       if (st?.appNo) setTrackAppNo(st.appNo);
       if (v === 'home') setActiveRole(null);
-      // Pulihkan posisi gulir setelah halaman tergambar (beranda memuat katalog dulu)
+      // Pulihkan posisi gulir setelah halaman tergambar. Beranda memuat banner & katalog bertahap sehingga tingginya
+      // berubah beberapa saat -> dicek ulang sampai stabil; berhenti bila pengguna sudah menggulir sendiri.
       const y = st?.y ?? 0;
-      setTimeout(() => window.scrollTo(0, y), 60);
-      setTimeout(() => { if (Math.abs(window.scrollY - y) > 50) window.scrollTo(0, y); }, 600);
+      let touched = false;
+      const stop = () => { touched = true; };
+      ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((ev) => window.addEventListener(ev, stop, { once: true, passive: true }));
+      [30, 200, 500, 900, 1500, 2200].forEach((ms) => setTimeout(() => { if (!touched && Math.abs(window.scrollY - y) > 30) window.scrollTo(0, y); }, ms));
+      setTimeout(() => ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((ev) => window.removeEventListener(ev, stop)), 2300);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
