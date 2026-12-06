@@ -26,7 +26,8 @@ for (const r of ROLE_SEED) {
 let [ho] = await db.select().from(branches).where(eq(branches.type, 'head_office')).limit(1);
 if (!ho) {
   [ho] = await db.insert(branches).values({
-    code: 'HO', name: 'Kantor Pusat', type: 'head_office', countryCode: 'ID', city: 'Jakarta', hasBufferStock: false,
+    code: 'HO', name: 'Kantor Pusat', type: 'head_office', countryCode: 'ID', city: 'Payakumbuh', hasBufferStock: false,
+    address: 'Jl. Lampung No. 9, Ibuh, Kota Payakumbuh, Sumatera Barat', phone: '(0752) 95000',
   }).returning();
   console.log('Kantor Pusat (HO) dibuat.');
 }
