@@ -1,13 +1,15 @@
 import { Router, type Request, type Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
-import { users } from '../db/schema.js';
+import { customers, users } from '../db/schema.js';
 import { env, isProd } from '../env.js';
 import { HttpError, parseBody } from '../lib/http.js';
 import { SESSION_COOKIE, burnPasswordCheck, hashPassword, passwordProblem, signSession, verifyPassword } from '../lib/security.js';
-import { overLimit } from '../lib/ratelimit.js';
+import { overLimit, rateLimit } from '../lib/ratelimit.js';
+import { demoLoginAllowed } from '../lib/demo.js';
+import { setCustomerCookie } from '../lib/customer-auth.js';
 import { writeAudit } from '../lib/audit.js';
 import { STAFF_TOTP_ROLES, loadAuthUser, requireAuth, staffTotpEnforced } from '../middleware/auth.js';
 import { consumeBackupCode, newBackupCodes, newTotpSecret, openSecret, otpauthUri, sealSecret, verifyTotp } from '../lib/totp.js';
@@ -217,5 +219,44 @@ authRouter.post('/totp/disable', requireAuth, async (req, res) => {
   if (!(await useSecondFactor(u, b.code))) throw new HttpError(400, 'Kode Authenticator salah atau sudah dipakai');
   await db.update(users).set({ totpSecret: null, totpPendingSecret: null, totpEnabledAt: null, totpLastStep: null, totpBackupCodes: null, updatedAt: new Date() }).where(eq(users.id, u.id));
   await writeAudit(req, { action: 'auth.totp_disabled', entityType: 'user', entityId: u.id });
+  res.json({ ok: true });
+});
+
+// ----- Login demo sekali klik (saklar DEMO_LOGIN, lihat lib/demo.ts) -----
+const demoOff = () => new HttpError(404, 'Login demo tidak aktif');
+
+/** Daftar akun contoh yang bisa dipakai: satu staf aktif per peran + beberapa nasabah. enabled:false bila saklar mati. */
+authRouter.get('/demo', async (_req, res) => {
+  if (!demoLoginAllowed()) { res.json({ enabled: false }); return; }
+  const staff = await db.execute<{ roleCode: string; fullName: string; email: string }>(sql`
+    select distinct on (role_code) role_code as "roleCode", full_name as "fullName", email from users
+    where status = 'active' order by role_code, must_change_password, created_at`);
+  const nasabah = await db.select({ id: customers.id, fullName: customers.fullName, customerNo: customers.customerNo, city: customers.city })
+    .from(customers).where(isNotNull(customers.phone)).orderBy(customers.createdAt).limit(4);
+  res.json({ enabled: true, staff: staff.rows, customers: nasabah });
+});
+
+/** Masuk sebagai staf contoh untuk peran ini — tanpa password/Authenticator. Tercatat di Audit Log. */
+authRouter.post('/demo/staff', rateLimit('demo-login', 30, 60), async (req, res) => {
+  if (!demoLoginAllowed()) throw demoOff();
+  const { role } = parseBody(z.object({ role: z.string().trim().min(2).max(32) }), req.body);
+  const [u] = await db.select().from(users).where(and(eq(users.roleCode, role), eq(users.status, 'active')))
+    .orderBy(users.mustChangePassword, users.createdAt).limit(1);
+  if (!u) throw new HttpError(404, 'Belum ada akun aktif untuk peran ini');
+  await db.update(users).set({ failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() }).where(eq(users.id, u.id));
+  await writeAudit(req, { action: 'auth.demo_login', entityType: 'user', entityId: u.id, actor: { id: u.id, email: u.email }, after: { role } });
+  setSession(res, u);
+  res.json({ user: await loadAuthUser(u.id) });
+});
+
+/** Masuk Akun Saya sebagai nasabah contoh — tanpa password/kode. */
+authRouter.post('/demo/customer', rateLimit('demo-login', 30, 60), async (req, res) => {
+  if (!demoLoginAllowed()) throw demoOff();
+  const { customerId } = parseBody(z.object({ customerId: z.uuid() }), req.body);
+  const [c] = await db.select().from(customers).where(and(eq(customers.id, customerId), isNotNull(customers.phone))).limit(1);
+  if (!c) throw new HttpError(404, 'Nasabah contoh tidak ditemukan');
+  await db.update(customers).set({ lastLoginAt: new Date() }).where(eq(customers.id, c.id));
+  await writeAudit(req, { action: 'auth.demo_login_customer', entityType: 'customer', entityId: c.id, actor: null, after: { customerNo: c.customerNo } });
+  setCustomerCookie(res, { id: c.id, phone: (c.phone ?? '').replace(/\D/g, ''), sv: c.sessionVersion });
   res.json({ ok: true });
 });

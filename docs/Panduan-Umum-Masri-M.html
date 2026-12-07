@@ -355,7 +355,7 @@ footer{background:var(--deep);color:#c7eadb;font-size:14px}
  </table></div>
  <h3>Langkah teknis saat go-live</h3>
  <ul class="chk">
-  <li>Isi kunci produksi semua penyedia; hapus <code>ALLOW_INSECURE_PRODUCTION</code> dan <code>DEMO_SHOW_OTP</code> (server menolak berjalan bila masih ada).</li>
+  <li>Isi kunci produksi semua penyedia; hapus <code>ALLOW_INSECURE_PRODUCTION</code> dan <code>DEMO_SHOW_OTP</code>, serta <code>DEMO_LOGIN</code> (login demo sekali klik) — server menolak berjalan bila masih ada.</li>
   <li>Mulai dengan basis data bersih tanpa data contoh; nonaktifkan akun uji; ganti password Super Admin.</li>
   <li>Pastikan cadangan off-site berjalan dan uji pulih berhasil; alert WhatsApp diterima pengelola.</li>
  </ul>

@@ -28,3 +28,11 @@ export function showCodeOnScreen(channel: 'whatsapp' | 'email' | 'totp', recipie
   const live = channel === 'whatsapp' ? whatsappLive() : emailLive();
   return !live || isDemoRecipient(recipient);
 }
+
+/**
+ * 3. Login demo sekali klik (DEMO_LOGIN=true): di halaman pilih peran staf dan Masuk Akun Saya, calon pengguna
+ *    langsung masuk sebagai akun contoh yang SUDAH ADA di database — tanpa email/password/kode.
+ *    Bawaan mati. Di production hanya bila ALLOW_INSECURE_PRODUCTION=true (staging/demo); prod-check menolaknya
+ *    di production sungguhan. Saklar dimatikan = login berjalan ketat seperti biasa.
+ */
+export const demoLoginAllowed = () => process.env.DEMO_LOGIN === 'true' && (!isProd || process.env.ALLOW_INSECURE_PRODUCTION === 'true');

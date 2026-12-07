@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Smartphone, KeyRound, ShieldCheck, Loader2, Lock } from 'lucide-react';
+import { Smartphone, KeyRound, ShieldCheck, Loader2, Lock, Sparkles } from 'lucide-react';
+import { useDemoLogin } from '../../lib/demo-login';
 import { api, ApiError } from '../../lib/api';
 import { customerSession } from '../../lib/customer';
 import { Modal, ErrorBox, inputCls, labelCls, btnPrimary, btnSecondary } from '../superadmin/ui';
@@ -42,6 +43,9 @@ export const CustomerLogin: React.FC<{ onClose: () => void; onDone: () => void }
     try { await fn(); } catch (e) { setError((e as ApiError).message); setCode(''); } finally { setBusy(false); }
   };
   const finish = async () => { await customerSession.refresh(); onDone(); };
+  // Saklar DEMO_LOGIN di server: nasabah contoh bisa langsung masuk tanpa No. HP/password/kode
+  const demo = useDemoLogin();
+  const demoLogin = (customerId: string) => go(async () => { await api.post('/auth/demo/customer', { customerId }); await finish(); });
   const switchTo = (m: Mode) => { setMode(m); setError(null); setInfo(null); setCode(''); setCh(null); setSecond(false); setOtpSent(null); };
 
   const loginPassword = () => go(async () => {
@@ -93,6 +97,22 @@ export const CustomerLogin: React.FC<{ onClose: () => void; onDone: () => void }
       <div className="space-y-4">
         <ErrorBox message={error} />
         {info && <p className="text-sm p-2 rounded bg-blue-50 text-blue-800 dark:bg-blue-900/20 dark:text-blue-200">{info}</p>}
+
+        {mode === 'password' && demo.enabled && !!demo.customers?.length && (
+          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-700/60 dark:bg-amber-900/20">
+            <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-200"><Sparkles className="w-4 h-4" /> MODE DEMO — masuk sebagai nasabah contoh</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {demo.customers.map((c) => (
+                <button key={c.id} disabled={busy} onClick={() => demoLogin(c.id)}
+                  className="rounded-lg border border-amber-200 bg-white px-3 py-2 text-left text-sm hover:border-masri-primary hover:bg-masri-light dark:border-amber-800/60 dark:bg-slate-800 dark:hover:bg-emerald-900/30">
+                  <span className="block font-semibold text-slate-800 dark:text-slate-100">{c.fullName}</span>
+                  <span className="block text-[11px] text-slate-500">{c.customerNo}{c.city ? ` · ${c.city}` : ''}</span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-300">Atau masuk dengan No. HP & password di bawah.</p>
+          </div>
+        )}
 
         {mode === 'password' && <>
           <p className="text-sm text-slate-600 dark:text-slate-300">{t('sec.loginLead')}</p>

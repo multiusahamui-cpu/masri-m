@@ -1,3 +1,4 @@
+import { demoLoginAllowed } from '../lib/demo.js';
 import type { Request, Response, NextFunction } from 'express';
 import { eq } from 'drizzle-orm';
 import { db } from '../db/client.js';
@@ -9,7 +10,8 @@ import { isProd } from '../env.js';
 /** Peran berisiko yang WAJIB Google Authenticator (keputusan pemilik, 5 Des 2026). Peran lain: opsional. */
 export const STAFF_TOTP_ROLES = ['super-admin', 'admin', 'finance', 'biz-mgr', 'branch-manager', 'cashier'];
 /** Default aktif di production; STAFF_TOTP_REQUIRED=false untuk mematikan (mis. darurat), true untuk dev/tes. */
-export const staffTotpEnforced = () => (process.env.STAFF_TOTP_REQUIRED ?? (isProd ? 'true' : 'false')) === 'true';
+// Login demo sekali klik aktif: aktivasi Authenticator tidak dipaksakan (akun yang sudah mengaktifkannya tetap diminta kode saat login biasa)
+export const staffTotpEnforced = () => !demoLoginAllowed() && (process.env.STAFF_TOTP_REQUIRED ?? (isProd ? 'true' : 'false')) === 'true';
 
 
 export interface AuthUser {

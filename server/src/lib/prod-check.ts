@@ -28,6 +28,7 @@ export function checkProduction(e: NodeJS.ProcessEnv = process.env): ProdCheckRe
   else if (!web.startsWith('https://')) errors.push('PUBLIC_WEB_URL harus https://');
   if (v('ENABLE_DEV_SIMULATION') === 'true') errors.push('ENABLE_DEV_SIMULATION harus false di production');
   if (v('DEMO_SHOW_OTP') === 'true') errors.push('DEMO_SHOW_OTP harus false di production (kode OTP tampil di layar — khusus staging/demo)');
+  if (v('DEMO_LOGIN') === 'true') errors.push('DEMO_LOGIN harus false di production (siapa pun bisa masuk sebagai staf/nasabah contoh tanpa password — khusus staging/demo)');
   if (v('RATE_LIMIT') === 'off') errors.push('RATE_LIMIT=off tidak boleh di production');
 
   // Pembayaran — gateway tiruan menghasilkan nomor VA palsu
