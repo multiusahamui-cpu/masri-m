@@ -47,7 +47,9 @@ test('Saklar hidup: nasabah contoh langsung masuk Akun Saya', async () => {
   const r = await raw('POST', '/auth/demo/customer', { customerId: d.customers[0].id });
   expect(r.s).toBe(200);
   expect(r.cookie).toMatch(/^masri_customer=/);
-  expect((await raw('GET', '/customer/me', undefined, r.cookie)).s).toBe(200);
+  const me = await raw('GET', '/customer/me', undefined, r.cookie);
+  expect(me.s).toBe(200);
+  expect(me.security.needsPassword).toBe(false);
 });
 
 test('Production sungguhan menolak DEMO_LOGIN; staging (ALLOW_INSECURE_PRODUCTION) hanya peringatan', () => {

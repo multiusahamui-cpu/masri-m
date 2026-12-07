@@ -15,6 +15,7 @@ import { setMarketingOptIn } from '../lib/promo.js';
 import { PUBLIC_STEPS, dpDueInfo, publicLabel } from './public-credit.js';
 import { reissueDownPayment } from '../lib/credit.js';
 import { requireStepUp } from '../lib/customer-security.js';
+import { demoLoginAllowed } from '../lib/demo.js';
 import { ORDER_STATUS, shipmentInfo } from './public-shop.js';
 
 /** Akun Saya (nasabah): login OTP WhatsApp, pesanan, pembiayaan, pembayaran, kwitansi, akad, profil. */
@@ -57,7 +58,8 @@ auth.get('/me', async (req, res) => {
   const [c] = await db.select().from(customers).where(eq(customers.id, req.customer!.id)).limit(1);
   res.json({
     profile: { fullName: c.fullName, phone: req.customer!.phone, email: c.email, city: c.city, address: c.address, customerNo: c.customerNo, kycVerified: c.kycStatus === 'verified', needsName: c.fullName === 'Nasabah Masri-M', marketingOptIn: c.marketingOptIn, avatarUrl: c.avatarKey ? `/api/customer/profile/avatar?v=${c.avatarUpdatedAt?.getTime() ?? 0}` : null },
-    security: { needsPassword: !c.passwordHash, hasPin: !!c.pinHash, emailVerified: !!(c.email && c.emailVerifiedAt) },
+    // Mode demo: nasabah contoh langsung ke Akun Saya tanpa dipaksa membuat password
+    security: { needsPassword: !c.passwordHash && !demoLoginAllowed(), hasPin: !!c.pinHash, emailVerified: !!(c.email && c.emailVerifiedAt) },
     // Data untuk mengisi otomatis pengajuan baru (milik nasabah sendiri)
     kyc: { nik: c.nik, birthDate: c.birthDate, maritalStatus: c.maritalStatus, dependents: c.dependents, occupation: c.occupation, employer: c.employer, monthlyIncome: c.monthlyIncome },
   });
